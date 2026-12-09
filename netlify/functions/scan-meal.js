@@ -1,9 +1,32 @@
-const MODEL_CANDIDATES = [
-  'gemini-3.8-flash',
+const PREFERRED_MODELS = [
   'gemini-3.5-flash',
   'gemini-3.5-flash-lite',
-  'gemini-2.5-flash'
+  'gemini-3.8-flash',
+  'gemini-2.5-flash',
+  'gemini-2.0-flash'
 ];
+
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+async function discoverFlashModels(apiKey) {
+  try {
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`);
+    if (!res.ok) return [];
+    const data = await res.json();
+    const models = Array.isArray(data.models) ? data.models : [];
+    return models
+      .filter(m =>
+        Array.isArray(m.supportedGenerationMethods) &&
+        m.supportedGenerationMethods.includes('generateContent') &&
+        typeof m.name === 'string' &&
+        /flash/i.test(m.name)
+      )
+      .map(m => m.name.replace(/^models\//, ''))
+      .sort((a, b) => b.localeCompare(a));
+  } catch (_) {
+    return [];
+  }
+}
 
 exports.handler = async function (event) {
   const headers = {
@@ -58,28 +81,42 @@ exports.handler = async function (event) {
       ]
     });
 
+    const discovered = await discoverFlashModels(apiKey);
+    const candidates = [...new Set([...discovered, ...PREFERRED_MODELS])].slice(0, 6);
+
     let geminiRes = null;
     let lastErrText = '';
-    for (const model of MODEL_CANDIDATES) {
-      geminiRes = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: reqBody
+    for (const model of candidates) {
+      for (let attempt = 0; attempt < 2; attempt++) {
+        geminiRes = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: reqBody
+          }
+        );
+        if (geminiRes.ok) break;
+        lastErrText = await geminiRes.text();
+        if (geminiRes.status === 503 && attempt === 0) {
+          await sleep(600);
+          continue;
         }
-      );
-      if (geminiRes.ok) break;
-      lastErrText = await geminiRes.text();
-      if (geminiRes.status !== 404) break;
+        break;
+      }
+      if (geminiRes && geminiRes.ok) break;
+      if (geminiRes && ![404, 503, 429].includes(geminiRes.status)) break;
     }
 
     if (!geminiRes || !geminiRes.ok) {
       const status = geminiRes ? geminiRes.status : 500;
+      const friendly = status === 503
+        ? 'Gemini servers are temporarily busy (503). Please tap Auto-Detect again in a few seconds.'
+        : `Gemini API error (${status})`;
       return {
         statusCode: status,
         headers,
-        body: JSON.stringify({ error: `Gemini API error (${status})`, details: lastErrText.slice(0, 300) })
+        body: JSON.stringify({ error: friendly, details: lastErrText.slice(0, 300) })
       };
     }
 
