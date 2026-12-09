@@ -176,6 +176,15 @@
     .qty-controls { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
     .qty-btn { width: 24px; height: 24px; border: none; border-radius: 6px; background: var(--track); color: var(--text-secondary); font-weight: 700; cursor: pointer; }
     .qty-btn:hover { background: var(--surface-hover); }
+    .qty-input { width: 46px; padding: 3px 4px; border: 1px solid var(--border-input); border-radius: 6px; background: var(--card); color: var(--text); font-size: 12px; font-weight: 600; text-align: center; font-family: inherit; }
+    .period-pills { display: inline-flex; gap: 4px; background: var(--tabs-bg); padding: 3px; border-radius: 10px; }
+    .period-btn { border: none; background: transparent; padding: 6px 12px; border-radius: 8px; font-size: 12px; font-weight: 600; color: var(--text-body); cursor: pointer; }
+    .period-btn.is-active { background: var(--card); color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,0.08); }
+    .history-kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 14px 0; }
+    @media (max-width: 760px) { .history-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .history-kpi { background: var(--surface-alt); border: 1px solid var(--border); border-radius: 12px; padding: 12px; }
+    .history-kpi-label { font-size: 11px; color: var(--text-muted); font-weight: 500; }
+    .history-kpi-val { font-size: 18px; font-weight: 700; color: var(--text); margin-top: 2px; }
     .del-btn { border: none; background: transparent; color: var(--text-faint); font-size: 16px; cursor: pointer; padding: 0 4px; }
     .del-btn:hover { color: var(--rose-text); }
 
@@ -307,7 +316,6 @@
     <!-- Navigation Tabs -->
     <nav class="tabs" role="tablist">
       <button type="button" data-tab="log" class="tab-btn is-active">Today's Log</button>
-      <button type="button" data-tab="swap" class="tab-btn">Sugar Swap Lab</button>
       <button type="button" data-tab="charts" class="tab-btn">Charts &amp; Targets</button>
       <button type="button" data-tab="profile" class="tab-btn">Profile &amp; Goals</button>
     </nav>
@@ -318,7 +326,9 @@
         <div class="card">
           <div class="section-head">
             <h2>Daily Meal Log</h2>
-            <div style="display: flex; align-items: center; gap: 6px; font-size: 12px;">
+            <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 12px;">
+              <input id="log-date" type="date" class="input input-sm" title="Select date to view or log" />
+              <button id="btn-save-day" type="button" class="btn btn-emerald-soft btn-sm">Save Day</button>
               <span style="color: var(--text-muted);">Add to:</span>
               <select id="active-slot" class="input-sm">
                 <option value="Post-Workout">Post-Workout</option>
@@ -355,6 +365,7 @@
           <button type="button" data-cat="All" class="cat-pill is-active">All</button>
           <button type="button" data-cat="Post-Workout" class="cat-pill">Post-Workout</button>
           <button type="button" data-cat="Meals" class="cat-pill">Meals</button>
+          <button type="button" data-cat="Fruits & Dry Fruits" class="cat-pill">Fruits &amp; Dry Fruits</button>
           <button type="button" data-cat="Fish, Chicken & Mutton" class="cat-pill">Fish, Chicken &amp; Mutton</button>
           <button type="button" data-cat="Drinks & Snacks" class="cat-pill">Drinks &amp; Snacks</button>
         </div>
@@ -363,102 +374,48 @@
       </div>
     </main>
 
-    <!-- TAB 2: Sugar Swap Lab -->
-    <section id="panel-swap" class="tab-panel hidden">
-      <div class="card">
-        <div class="section-head">
-          <div>
-            <h2>Post-Workout Sugar Swap Lab</h2>
-            <p style="margin: 2px 0 0; font-size: 13px; color: var(--text-muted);">Test how peanut butter, tea, and carb swaps affect protein and added sugar.</p>
-          </div>
-          <button id="btn-apply-swap" type="button" class="btn btn-emerald">Apply to Post-Workout Log</button>
-        </div>
-
-        <div class="swap-grid">
-          <div class="swap-col" id="swap-pb-group">
-            <div class="swap-col-title">1. Peanut Butter Choice</div>
-            <button type="button" data-swap-pb="pintola_2" class="swap-opt">
-              <div class="food-name">Pintola High-Protein PB (2 tbsp)</div>
-              <div class="food-sub">9.6g protein · 4.2g added sugar</div>
-            </button>
-            <button type="button" data-swap-pb="pintola_1" class="swap-opt is-active">
-              <div class="food-name">Pintola High-Protein PB (1 tbsp)</div>
-              <div class="food-sub">4.8g protein · 2.1g added sugar</div>
-            </button>
-            <button type="button" data-swap-pb="natural_1" class="swap-opt">
-              <div class="food-name">Unsweetened Natural PB (1 tbsp)</div>
-              <div class="food-sub">4.5g protein · 0g added sugar</div>
-            </button>
-          </div>
-
-          <div class="swap-col" id="swap-carb-group">
-            <div class="swap-col-title">2. Carb Base (with 2 Eggs + Whey)</div>
-            <button type="button" data-swap-carb="chapati" class="swap-opt is-active">
-              <div class="food-name">2 Whole Wheat Chapatis</div>
-              <div class="food-sub">208 kcal · 6.0g protein · 0g sugar</div>
-            </button>
-            <button type="button" data-swap-carb="poha" class="swap-opt">
-              <div class="food-name">1 Katori Vegetable Poha</div>
-              <div class="food-sub">250 kcal · 7.0g protein · 0g sugar</div>
-            </button>
-            <button type="button" data-swap-carb="upma" class="swap-opt">
-              <div class="food-name">1 Katori Rava Upma</div>
-              <div class="food-sub">220 kcal · 6.0g protein · 0g sugar</div>
-            </button>
-            <button type="button" data-swap-carb="dhokla" class="swap-opt">
-              <div class="food-name">3 Steamed Dhoklas</div>
-              <div class="food-sub">260 kcal · 7.5g protein · 1.5g sugar</div>
-            </button>
-          </div>
-
-          <div class="swap-col" id="swap-tea-group">
-            <div class="swap-col-title">3. Post-Meal Tea</div>
-            <button type="button" data-swap-tea="2" class="swap-opt">
-              <div class="food-name">Milk Tea (2 tsp sugar)</div>
-              <div class="food-sub">69 kcal · 8.4g added sugar</div>
-            </button>
-            <button type="button" data-swap-tea="1" class="swap-opt">
-              <div class="food-name">Milk Tea (1 tsp sugar)</div>
-              <div class="food-sub">52 kcal · 4.2g added sugar</div>
-            </button>
-            <button type="button" data-swap-tea="0" class="swap-opt is-active">
-              <div class="food-name">Unsweetened Ginger/Cardamom Tea</div>
-              <div class="food-sub">35 kcal · 0g added sugar</div>
-            </button>
-          </div>
-        </div>
-
-        <div class="swap-summary">
-          <div>
-            <div style="font-size: 11px; color: #94a3b8;">Meal Protein</div>
-            <div id="swap-out-protein" class="tabular-nums" style="font-size: 20px; font-weight: 700;">47.8 g</div>
-          </div>
-          <div>
-            <div style="font-size: 11px; color: #94a3b8;">Added Sugar</div>
-            <div id="swap-out-sugar" class="tabular-nums" style="font-size: 20px; font-weight: 700; color: #34d399;">2.6 g</div>
-          </div>
-          <div>
-            <div style="font-size: 11px; color: #94a3b8;">Meal Calories</div>
-            <div id="swap-out-kcal" class="tabular-nums" style="font-size: 20px; font-weight: 700;">612 kcal</div>
-          </div>
-          <div>
-            <div style="font-size: 11px; color: #94a3b8;">Sugar Saved vs. 2 tbsp PB + 2 tsp Tea</div>
-            <div id="swap-out-saved" class="tabular-nums" style="font-size: 20px; font-weight: 700; color: #34d399;">-10.5 g</div>
-          </div>
-        </div>
-      </div>
-    </section>
-
     <!-- TAB 3: Charts & Targets -->
     <section id="panel-charts" class="tab-panel hidden stats-grid">
       <div class="card col-12">
-        <div class="section-head">
+        <div class="section-head" style="margin-bottom: 10px;">
           <div>
-            <h2>Recommended vs. Current Daily Intake</h2>
-            <p style="margin: 2px 0 0; font-size: 12px; color: var(--text-muted);">Live comparison against your personalized daily targets</p>
+            <h2>Diet Analysis &amp; History</h2>
+            <p style="margin: 2px 0 0; font-size: 12px; color: var(--text-muted);">Switch between Daily, Weekly (7 days), and Monthly (30 days) summaries</p>
           </div>
-          <span id="stats-profile-summary" class="badge badge-slate">Age 51 · Male · 74 kg</span>
+          <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px;">
+            <div id="analysis-period-pills" class="period-pills">
+              <button type="button" data-period="daily" class="period-btn is-active">Daily</button>
+              <button type="button" data-period="weekly" class="period-btn">Weekly (7D)</button>
+              <button type="button" data-period="monthly" class="period-btn">Monthly (30D)</button>
+            </div>
+            <button id="btn-export-csv" type="button" class="btn btn-sm">Export CSV</button>
+            <span id="stats-profile-summary" class="badge badge-slate">Age 51 · Male · 74 kg</span>
+          </div>
         </div>
+
+        <div id="period-summary-view" class="hidden">
+          <div id="period-kpi-grid" class="history-kpi-grid"></div>
+          <div id="period-insights" style="font-size: 12px; color: var(--text-body); margin-bottom: 12px;"></div>
+          <div id="svg-history-chart" style="overflow-x: auto; margin-bottom: 14px;"></div>
+          <div style="overflow-x: auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Items</th>
+                  <th>Calories</th>
+                  <th>Protein</th>
+                  <th>Added Sugar</th>
+                  <th>Water</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="history-table-body" class="tabular-nums"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="daily-summary-view">
         <div style="overflow-x: auto;">
           <table>
             <thead>
@@ -472,6 +429,7 @@
             </thead>
             <tbody id="stats-table-body" class="tabular-nums"></tbody>
           </table>
+        </div>
         </div>
       </div>
 
@@ -724,61 +682,126 @@
 
   <script>
     const BASE_FOODS = [
-      { id: 'eggs_2', name: 'Boiled / Omelette Eggs (2 pcs)', cat: 'Post-Workout', diet: 'egg', kcal: 156, p: 13.0, c: 1.0, f: 10.5, sat: 3.2, fib: 0.0, na: 140, s: 0.0 },
+      // Post-Workout (1-unit servings)
+      { id: 'eggs_1', name: 'Boiled / Omelette Egg (1 pc)', cat: 'Post-Workout', diet: 'egg', kcal: 78, p: 6.5, c: 0.5, f: 5.2, sat: 1.6, fib: 0.0, na: 70, s: 0.0 },
+      { id: 'egg_white_1', name: 'Boiled Egg White (1 pc)', cat: 'Post-Workout', diet: 'egg', kcal: 17, p: 3.6, c: 0.2, f: 0.1, sat: 0.0, fib: 0.0, na: 55, s: 0.0 },
       { id: 'whey_1', name: 'Whey Protein (1 scoop, 30g)', cat: 'Post-Workout', diet: 'veg', kcal: 120, p: 24.0, c: 2.5, f: 1.5, sat: 0.8, fib: 0.0, na: 65, s: 0.5 },
       { id: 'pintola_1', name: 'Pintola High-Protein Dark Choc PB (1 tbsp, 16g)', cat: 'Post-Workout', diet: 'veg', kcal: 93, p: 4.8, c: 4.3, f: 6.1, sat: 1.1, fib: 1.0, na: 2, s: 2.1 },
       { id: 'natural_pb_1', name: 'Unsweetened Natural Peanut Butter (1 tbsp, 16g)', cat: 'Post-Workout', diet: 'vegan', kcal: 95, p: 4.5, c: 3.0, f: 8.0, sat: 1.2, fib: 1.4, na: 0, s: 0.0 },
-      { id: 'chapati_2', name: 'Whole Wheat Chapati (2 medium, no ghee)', cat: 'Post-Workout', diet: 'vegan', kcal: 208, p: 6.0, c: 42.0, f: 2.0, sat: 0.3, fib: 6.0, na: 90, s: 0.0 },
+      { id: 'chapati_1', name: 'Whole Wheat Chapati / Roti (1 pc, no ghee)', cat: 'Post-Workout', diet: 'vegan', kcal: 104, p: 3.0, c: 21.0, f: 1.0, sat: 0.15, fib: 3.0, na: 45, s: 0.0 },
       { id: 'poha_1', name: 'Vegetable Poha (1 katori, 150g)', cat: 'Post-Workout', diet: 'vegan', kcal: 250, p: 7.0, c: 40.0, f: 7.0, sat: 1.0, fib: 3.0, na: 320, s: 0.0 },
       { id: 'upma_1', name: 'Rava Upma (1 katori, 150g)', cat: 'Post-Workout', diet: 'vegan', kcal: 220, p: 6.0, c: 35.0, f: 6.0, sat: 1.2, fib: 2.5, na: 340, s: 0.0 },
-      { id: 'dhokla_3', name: 'Steamed Dhokla (3 pcs, 120g)', cat: 'Post-Workout', diet: 'vegan', kcal: 260, p: 7.5, c: 38.0, f: 5.0, sat: 0.8, fib: 2.5, na: 410, s: 1.5 },
-      { id: 'tea_0', name: 'Milk Tea, Unsweetened (1 cup)', cat: 'Drinks & Snacks', diet: 'veg', kcal: 35, p: 1.5, c: 2.5, f: 1.8, sat: 1.1, fib: 0.0, na: 20, s: 0.0 },
-      { id: 'tea_1', name: 'Milk Tea with 1 tsp Sugar (1 cup)', cat: 'Drinks & Snacks', diet: 'veg', kcal: 52, p: 1.5, c: 6.7, f: 1.8, sat: 1.1, fib: 0.0, na: 20, s: 4.2 },
+      { id: 'dhokla_1', name: 'Steamed Dhokla (1 pc, 40g)', cat: 'Post-Workout', diet: 'vegan', kcal: 87, p: 2.5, c: 12.7, f: 1.7, sat: 0.27, fib: 0.8, na: 137, s: 0.5 },
+      { id: 'idli_1', name: 'Steamed Idli (1 pc)', cat: 'Post-Workout', diet: 'vegan', kcal: 58, p: 2.0, c: 12.0, f: 0.4, sat: 0.1, fib: 0.8, na: 110, s: 0.0 },
+      { id: 'oats_1', name: 'Rolled Oats Porridge (1 bowl, 200g)', cat: 'Post-Workout', diet: 'vegan', kcal: 190, p: 6.5, c: 32.0, f: 3.5, sat: 0.6, fib: 5.0, na: 15, s: 0.0 },
+
+      // Fruits & Dry Fruits
+      { id: 'banana_1', name: 'Banana (1 medium)', cat: 'Fruits & Dry Fruits', diet: 'vegan', kcal: 105, p: 1.3, c: 27.0, f: 0.4, sat: 0.1, fib: 3.1, na: 1, s: 0.0 },
+      { id: 'apple_1', name: 'Apple (1 medium)', cat: 'Fruits & Dry Fruits', diet: 'vegan', kcal: 95, p: 0.5, c: 25.0, f: 0.3, sat: 0.1, fib: 4.4, na: 2, s: 0.0 },
+      { id: 'papaya_1', name: 'Papaya (1 bowl, 150g)', cat: 'Fruits & Dry Fruits', diet: 'vegan', kcal: 65, p: 0.7, c: 16.0, f: 0.4, sat: 0.1, fib: 2.6, na: 12, s: 0.0 },
+      { id: 'pomegranate_1', name: 'Pomegranate / Anar (1/2 cup, 85g)', cat: 'Fruits & Dry Fruits', diet: 'vegan', kcal: 72, p: 1.5, c: 16.3, f: 1.0, sat: 0.1, fib: 3.5, na: 3, s: 0.0 },
+      { id: 'guava_1', name: 'Guava / Peru (1 medium)', cat: 'Fruits & Dry Fruits', diet: 'vegan', kcal: 68, p: 2.6, c: 14.3, f: 1.0, sat: 0.3, fib: 5.4, na: 2, s: 0.0 },
+      { id: 'orange_1', name: 'Orange / Mosambi (1 medium)', cat: 'Fruits & Dry Fruits', diet: 'vegan', kcal: 62, p: 1.2, c: 15.4, f: 0.2, sat: 0.0, fib: 3.1, na: 0, s: 0.0 },
+      { id: 'watermelon_1', name: 'Watermelon (1 bowl, 200g)', cat: 'Fruits & Dry Fruits', diet: 'vegan', kcal: 60, p: 1.2, c: 15.0, f: 0.3, sat: 0.0, fib: 0.8, na: 2, s: 0.0 },
+      { id: 'mango_1', name: 'Mango (1/2 cup, 85g)', cat: 'Fruits & Dry Fruits', diet: 'vegan', kcal: 50, p: 0.7, c: 12.5, f: 0.3, sat: 0.1, fib: 1.3, na: 1, s: 0.0 },
+      { id: 'kiwi_1', name: 'Kiwi (1 pc)', cat: 'Fruits & Dry Fruits', diet: 'vegan', kcal: 42, p: 0.8, c: 10.1, f: 0.4, sat: 0.0, fib: 2.1, na: 2, s: 0.0 },
+      { id: 'berries_1', name: 'Mixed Berries / Strawberries (1 cup)', cat: 'Fruits & Dry Fruits', diet: 'vegan', kcal: 55, p: 1.0, c: 13.0, f: 0.5, sat: 0.0, fib: 3.5, na: 2, s: 0.0 },
+      { id: 'almonds_1', name: 'Almonds / Badam (1 pc)', cat: 'Fruits & Dry Fruits', diet: 'vegan', kcal: 7, p: 0.25, c: 0.2, f: 0.6, sat: 0.05, fib: 0.15, na: 0, s: 0.0 },
+      { id: 'walnut_1', name: 'Walnut / Akhrot (1 half)', cat: 'Fruits & Dry Fruits', diet: 'vegan', kcal: 13, p: 0.3, c: 0.3, f: 1.3, sat: 0.12, fib: 0.13, na: 0, s: 0.0 },
+      { id: 'cashew_1', name: 'Cashew / Kaju (1 pc)', cat: 'Fruits & Dry Fruits', diet: 'vegan', kcal: 9, p: 0.27, c: 0.5, f: 0.7, sat: 0.13, fib: 0.05, na: 0, s: 0.0 },
+      { id: 'pistachio_1', name: 'Pistachio / Pista (1 pc)', cat: 'Fruits & Dry Fruits', diet: 'vegan', kcal: 4, p: 0.15, c: 0.2, f: 0.32, sat: 0.04, fib: 0.07, na: 0, s: 0.0 },
+      { id: 'date_1', name: 'Date / Khajoor (1 pc)', cat: 'Fruits & Dry Fruits', diet: 'vegan', kcal: 20, p: 0.2, c: 5.3, f: 0.0, sat: 0.0, fib: 0.6, na: 0, s: 0.0 },
+      { id: 'fig_1', name: 'Dried Fig / Anjeer (1 pc)', cat: 'Fruits & Dry Fruits', diet: 'vegan', kcal: 21, p: 0.3, c: 5.4, f: 0.1, sat: 0.0, fib: 0.8, na: 1, s: 0.0 },
+      { id: 'raisins_1', name: 'Raisins / Kishmish (1 tbsp, 15g)', cat: 'Fruits & Dry Fruits', diet: 'vegan', kcal: 45, p: 0.5, c: 11.8, f: 0.1, sat: 0.0, fib: 0.6, na: 2, s: 0.0 },
+      { id: 'chia_1', name: 'Chia / Flax Seeds (1 tbsp, 12g)', cat: 'Fruits & Dry Fruits', diet: 'vegan', kcal: 60, p: 2.1, c: 4.5, f: 4.0, sat: 0.4, fib: 4.1, na: 2, s: 0.0 },
+      { id: 'seeds_1', name: 'Pumpkin / Sunflower Seeds (1 tbsp, 15g)', cat: 'Fruits & Dry Fruits', diet: 'vegan', kcal: 85, p: 3.8, c: 2.2, f: 7.2, sat: 1.1, fib: 1.1, na: 1, s: 0.0 },
+
+      // Daily Meals
       { id: 'dal_1', name: 'Toor / Moong Dal Tadka (1 katori)', cat: 'Meals', diet: 'vegan', kcal: 150, p: 9.0, c: 19.0, f: 3.0, sat: 0.6, fib: 4.5, na: 310, s: 0.0 },
-      { id: 'paneer_75', name: 'Paneer Bhurji / Grilled (75g)', cat: 'Meals', diet: 'veg', kcal: 199, p: 13.5, c: 3.0, f: 15.0, sat: 9.0, fib: 0.0, na: 180, s: 0.0 },
+      { id: 'rajma_1', name: 'Rajma / Chole Masala (1 katori)', cat: 'Meals', diet: 'vegan', kcal: 210, p: 10.5, c: 28.0, f: 6.0, sat: 1.0, fib: 7.5, na: 380, s: 0.0 },
+      { id: 'paneer_100', name: 'Paneer Bhurji / Grilled (100g)', cat: 'Meals', diet: 'veg', kcal: 265, p: 18.0, c: 4.0, f: 20.0, sat: 12.0, fib: 0.0, na: 240, s: 0.0 },
       { id: 'sabzi_1', name: 'Mixed Veg Sabzi (1 katori)', cat: 'Meals', diet: 'vegan', kcal: 130, p: 4.0, c: 14.0, f: 7.0, sat: 1.0, fib: 4.0, na: 260, s: 0.0 },
-      { id: 'rice_1', name: 'Steamed Rice (1 cup)', cat: 'Meals', diet: 'vegan', kcal: 175, p: 4.0, c: 38.0, f: 0.0, sat: 0.0, fib: 0.6, na: 5, s: 0.0 },
-      { id: 'curd_100', name: 'Dahi / Plain Curd (100g)', cat: 'Meals', diet: 'veg', kcal: 61, p: 4.0, c: 4.5, f: 3.0, sat: 1.9, fib: 0.0, na: 45, s: 0.0 },
-      { id: 'chilla_2', name: 'Besan Chilla (2 medium)', cat: 'Meals', diet: 'vegan', kcal: 240, p: 14.0, c: 22.0, f: 10.0, sat: 1.5, fib: 4.5, na: 290, s: 0.0 },
+      { id: 'rice_1', name: 'Steamed White Rice (1 katori, 150g)', cat: 'Meals', diet: 'vegan', kcal: 195, p: 4.0, c: 42.0, f: 0.4, sat: 0.1, fib: 0.6, na: 5, s: 0.0 },
+      { id: 'brown_rice_1', name: 'Brown Rice (1 katori, 150g)', cat: 'Meals', diet: 'vegan', kcal: 170, p: 4.0, c: 35.0, f: 1.4, sat: 0.3, fib: 2.7, na: 6, s: 0.0 },
+      { id: 'khichdi_1', name: 'Moong Dal Khichdi (1 bowl, 220g)', cat: 'Meals', diet: 'vegan', kcal: 240, p: 9.5, c: 38.0, f: 5.0, sat: 0.8, fib: 4.5, na: 340, s: 0.0 },
+      { id: 'curd_1', name: 'Dahi / Plain Curd (1 katori, 150g)', cat: 'Meals', diet: 'veg', kcal: 92, p: 6.0, c: 6.8, f: 4.5, sat: 2.8, fib: 0.0, na: 68, s: 0.0 },
+      { id: 'chilla_1', name: 'Besan / Moong Dal Chilla (1 pc)', cat: 'Meals', diet: 'vegan', kcal: 120, p: 7.0, c: 11.0, f: 5.0, sat: 0.75, fib: 2.25, na: 145, s: 0.0 },
+      { id: 'dosa_1', name: 'Plain / Crisp Dosa (1 pc)', cat: 'Meals', diet: 'vegan', kcal: 168, p: 4.0, c: 29.0, f: 3.7, sat: 0.6, fib: 1.5, na: 220, s: 0.0 },
+      { id: 'sprouts_1', name: 'Moong Sprouts Chaat (1 katori, 120g)', cat: 'Meals', diet: 'vegan', kcal: 115, p: 8.5, c: 18.0, f: 0.8, sat: 0.1, fib: 5.5, na: 140, s: 0.0 },
+      { id: 'salad_1', name: 'Kachumber / Green Salad (1 bowl)', cat: 'Meals', diet: 'vegan', kcal: 45, p: 1.8, c: 8.5, f: 0.3, sat: 0.0, fib: 3.2, na: 40, s: 0.0 },
+
+      // Fish, Chicken & Mutton
       { id: 'fish_tandoori', name: 'Tandoori / Grilled Fish (150g)', cat: 'Fish, Chicken & Mutton', diet: 'nonveg', kcal: 224, p: 26.1, c: 4.0, f: 8.0, sat: 2.0, fib: 0.0, na: 320, s: 0.0 },
       { id: 'fish_curry', name: 'Fish Curry, Home-Style (1 bowl, 180g)', cat: 'Fish, Chicken & Mutton', diet: 'nonveg', kcal: 250, p: 20.0, c: 10.0, f: 10.0, sat: 2.5, fib: 1.0, na: 420, s: 0.0 },
       { id: 'fish_tawa', name: 'Tawa Fry Fish / Surmai (120g)', cat: 'Fish, Chicken & Mutton', diet: 'nonveg', kcal: 250, p: 22.0, c: 5.0, f: 15.0, sat: 3.2, fib: 0.0, na: 350, s: 0.0 },
       { id: 'prawn_curry', name: 'Prawn Curry (1 bowl, 180g)', cat: 'Fish, Chicken & Mutton', diet: 'nonveg', kcal: 248, p: 18.0, c: 12.0, f: 8.0, sat: 2.0, fib: 1.0, na: 460, s: 0.0 },
       { id: 'chicken_breast', name: 'Grilled Chicken Breast (100g)', cat: 'Fish, Chicken & Mutton', diet: 'nonveg', kcal: 166, p: 31.0, c: 0.0, f: 3.6, sat: 1.0, fib: 0.0, na: 160, s: 0.0 },
       { id: 'chicken_tandoori', name: 'Tandoori Chicken (150g)', cat: 'Fish, Chicken & Mutton', diet: 'nonveg', kcal: 240, p: 30.0, c: 3.0, f: 10.0, sat: 2.8, fib: 0.0, na: 390, s: 0.0 },
-      { id: 'chicken_tikka', name: 'Chicken Tikka (6 pcs, 150g)', cat: 'Fish, Chicken & Mutton', diet: 'nonveg', kcal: 255, p: 28.0, c: 6.0, f: 9.0, sat: 2.6, fib: 0.5, na: 410, s: 0.0 },
+      { id: 'chicken_tikka', name: 'Chicken Tikka (1 pc, ~25g)', cat: 'Fish, Chicken & Mutton', diet: 'nonveg', kcal: 43, p: 4.7, c: 1.0, f: 1.5, sat: 0.43, fib: 0.1, na: 68, s: 0.0 },
       { id: 'chicken_curry', name: 'Chicken Curry, Home-Style (1 bowl, 150g)', cat: 'Fish, Chicken & Mutton', diet: 'nonveg', kcal: 270, p: 22.5, c: 6.0, f: 18.0, sat: 4.0, fib: 1.5, na: 450, s: 0.0 },
       { id: 'mutton_curry', name: 'Mutton Curry, Home-Style (1 bowl, 180g)', cat: 'Fish, Chicken & Mutton', diet: 'nonveg', kcal: 391, p: 28.0, c: 8.0, f: 26.0, sat: 9.5, fib: 1.0, na: 480, s: 0.0 },
       { id: 'mutton_keema', name: 'Mutton Keema (1 bowl, 150g)', cat: 'Fish, Chicken & Mutton', diet: 'nonveg', kcal: 320, p: 25.0, c: 6.0, f: 22.0, sat: 8.0, fib: 1.0, na: 440, s: 0.0 },
       { id: 'mutton_rogan', name: 'Mutton Rogan Josh (1 bowl, 180g)', cat: 'Fish, Chicken & Mutton', diet: 'nonveg', kcal: 410, p: 30.0, c: 9.0, f: 24.0, sat: 9.0, fib: 1.0, na: 510, s: 0.0 },
-      { id: 'mutton_seekh', name: 'Mutton Seekh Kebab (2 pcs, 120g)', cat: 'Fish, Chicken & Mutton', diet: 'nonveg', kcal: 270, p: 22.0, c: 4.0, f: 18.0, sat: 7.0, fib: 0.0, na: 380, s: 0.0 },
-      { id: 'almonds_10', name: 'Roasted Almonds (10 pcs)', cat: 'Drinks & Snacks', diet: 'vegan', kcal: 70, p: 2.5, c: 2.0, f: 6.0, sat: 0.5, fib: 1.5, na: 0, s: 0.0 }
+      { id: 'mutton_seekh', name: 'Mutton Seekh Kebab (1 pc, ~60g)', cat: 'Fish, Chicken & Mutton', diet: 'nonveg', kcal: 135, p: 11.0, c: 2.0, f: 9.0, sat: 3.5, fib: 0.0, na: 190, s: 0.0 },
+
+      // Drinks & Snacks
+      { id: 'tea_0', name: 'Milk Tea, Unsweetened (1 cup)', cat: 'Drinks & Snacks', diet: 'veg', kcal: 35, p: 1.5, c: 2.5, f: 1.8, sat: 1.1, fib: 0.0, na: 20, s: 0.0 },
+      { id: 'tea_1', name: 'Milk Tea with 1 tsp Sugar (1 cup)', cat: 'Drinks & Snacks', diet: 'veg', kcal: 52, p: 1.5, c: 6.7, f: 1.8, sat: 1.1, fib: 0.0, na: 20, s: 4.2 },
+      { id: 'coffee_black', name: 'Black Coffee, Unsweetened (1 cup)', cat: 'Drinks & Snacks', diet: 'vegan', kcal: 5, p: 0.3, c: 0.5, f: 0.0, sat: 0.0, fib: 0.0, na: 5, s: 0.0 },
+      { id: 'green_tea', name: 'Green Tea (1 cup)', cat: 'Drinks & Snacks', diet: 'vegan', kcal: 2, p: 0.0, c: 0.3, f: 0.0, sat: 0.0, fib: 0.0, na: 0, s: 0.0 },
+      { id: 'milk_1', name: 'Low-Fat / Toned Milk (1 glass, 250ml)', cat: 'Drinks & Snacks', diet: 'veg', kcal: 145, p: 8.2, c: 12.0, f: 7.5, sat: 4.5, fib: 0.0, na: 110, s: 0.0 },
+      { id: 'chaas_1', name: 'Buttermilk / Masala Chaas (1 glass, 250ml)', cat: 'Drinks & Snacks', diet: 'veg', kcal: 48, p: 2.5, c: 4.0, f: 2.2, sat: 1.4, fib: 0.0, na: 280, s: 0.0 },
+      { id: 'coconut_water', name: 'Fresh Coconut Water (1 glass, 250ml)', cat: 'Drinks & Snacks', diet: 'vegan', kcal: 46, p: 1.7, c: 9.0, f: 0.5, sat: 0.4, fib: 2.6, na: 105, s: 0.0 },
+      { id: 'makhana_1', name: 'Roasted Makhana (1 bowl, 30g)', cat: 'Drinks & Snacks', diet: 'vegan', kcal: 105, p: 3.0, c: 21.0, f: 0.5, sat: 0.1, fib: 2.2, na: 90, s: 0.0 }
     ];
 
     const SLOTS = ['Post-Workout', 'Lunch', 'Evening Snack', 'Dinner'];
+    function getLocalDateStr(d = new Date()) {
+      const y = d.getFullYear(), m = String(d.getMonth() + 1).padStart(2, '0'), day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
 
     let state = {
       profile: { age: 51, sex: 'male', height: 172, weight: 74, activity: 1.55, goal: 'maintain', diet: 'all', diabetes: false, bp: false, heart: false },
+      selectedDate: getLocalDateStr(),
       water: 0,
       targets: { kcal: 1850, protein: 110, sugar: 25, carbs: 180, fat: 60, fiber: 30, sodium: 2300, satFat: 20, water: 8 },
       customFoods: [],
       log: [],
+      history: {},
       catFilter: 'All',
       search: '',
-      swap: { pb: 'pintola_1', carb: 'chapati', tea: '0' }
+      analysisPeriod: 'daily'
     };
 
     try {
       const saved = localStorage.getItem('biteflux_state_v2');
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (parsed && Array.isArray(parsed.log) && parsed.targets) {
+        if (parsed && parsed.targets) {
           state = { ...state, ...parsed };
+          if (!state.history || typeof state.history !== 'object') state.history = {};
+          if (!state.selectedDate) state.selectedDate = getLocalDateStr();
+          // Migrate legacy flat log into today's history if needed
+          if (Array.isArray(parsed.log) && (parsed.log.length > 0 || parsed.water > 0) && !state.history[state.selectedDate]) {
+            state.history[state.selectedDate] = { log: parsed.log, water: parsed.water || 0, updatedAt: new Date().toISOString() };
+          }
+          const dayRec = state.history[state.selectedDate];
+          if (dayRec) {
+            state.log = Array.isArray(dayRec.log) ? dayRec.log : [];
+            state.water = Number(dayRec.water) || 0;
+          }
         }
       }
     } catch (_) {}
 
     function persist() {
+      if (!state.history || typeof state.history !== 'object') state.history = {};
+      if (state.log.length > 0 || state.water > 0) {
+        state.history[state.selectedDate] = { log: state.log, water: state.water, updatedAt: new Date().toISOString() };
+      } else {
+        delete state.history[state.selectedDate];
+      }
       try { localStorage.setItem('biteflux_state_v2', JSON.stringify(state)); } catch (_) {}
     }
 
@@ -1036,10 +1059,10 @@
                 <div class="food-sub tabular-nums">${Math.round(f.kcal * entry.qty)} kcal · ${(f.p * entry.qty).toFixed(1)}g P · ${(f.s * entry.qty).toFixed(1)}g sugar</div>
               </div>
               <div class="qty-controls">
-                <button type="button" data-dec="${entry.uid}" class="qty-btn">-</button>
-                <span class="tabular-nums" style="font-size:12px;font-weight:600;min-width:22px;text-align:center;">${entry.qty}</span>
-                <button type="button" data-inc="${entry.uid}" class="qty-btn">+</button>
-                <button type="button" data-del="${entry.uid}" class="del-btn">×</button>
+                <button type="button" data-dec="${entry.uid}" class="qty-btn" title="Decrease">-</button>
+                <input type="number" step="0.5" min="0.5" max="99" value="${entry.qty}" data-qty-input="${entry.uid}" class="qty-input tabular-nums" aria-label="Quantity" />
+                <button type="button" data-inc="${entry.uid}" class="qty-btn" title="Increase">+</button>
+                <button type="button" data-del="${entry.uid}" class="del-btn" title="Remove">×</button>
               </div>
             `;
             listEl.appendChild(row);
@@ -1079,25 +1102,116 @@
       });
     }
 
-    function updateSwapLab() {
-      const pbMap = { pintola_2: { p: 9.6, s: 4.2, kcal: 187 }, pintola_1: { p: 4.8, s: 2.1, kcal: 93 }, natural_1: { p: 4.5, s: 0.0, kcal: 95 } };
-      const carbMap = { chapati: { p: 6.0, s: 0.0, kcal: 208 }, poha: { p: 7.0, s: 0.0, kcal: 250 }, upma: { p: 6.0, s: 0.0, kcal: 220 }, dhokla: { p: 7.5, s: 1.5, kcal: 260 } };
-      const teaMap = { '2': { p: 1.5, s: 8.4, kcal: 69 }, '1': { p: 1.5, s: 4.2, kcal: 52 }, '0': { p: 1.5, s: 0.0, kcal: 35 } };
+    function computeLogTotals(logArr) {
+      const totals = { kcal: 0, p: 0, c: 0, f: 0, fib: 0, na: 0, sat: 0, s: 0 };
+      (logArr || []).forEach(entry => {
+        const food = findFood(entry.foodId);
+        if (!food) return;
+        totals.kcal += food.kcal * entry.qty;
+        totals.p += food.p * entry.qty;
+        totals.c += food.c * entry.qty;
+        totals.f += food.f * entry.qty;
+        totals.fib += (food.fib || 0) * entry.qty;
+        totals.na += (food.na || 0) * entry.qty;
+        totals.sat += (food.sat || 0) * entry.qty;
+        totals.s += food.s * entry.qty;
+      });
+      return totals;
+    }
 
-      const pb = pbMap[state.swap.pb], carb = carbMap[state.swap.carb], tea = teaMap[state.swap.tea];
-      const totalP = 37.0 + pb.p + carb.p + tea.p;
-      const totalS = 0.5 + pb.s + carb.s + tea.s;
-      const totalKcal = 276 + pb.kcal + carb.kcal + tea.kcal;
-      const saved = totalS - (0.5 + 4.2 + carb.s + 8.4);
+    function renderHistoryAnalysis() {
+      const period = state.analysisPeriod || 'daily';
+      const dailyView = document.getElementById('daily-summary-view');
+      const periodView = document.getElementById('period-summary-view');
+      document.querySelectorAll('#analysis-period-pills .period-btn').forEach(b => b.classList.toggle('is-active', b.getAttribute('data-period') === period));
 
-      document.getElementById('swap-out-protein').textContent = `${totalP.toFixed(1)} g`;
-      document.getElementById('swap-out-sugar').textContent = `${totalS.toFixed(1)} g`;
-      document.getElementById('swap-out-kcal').textContent = `${Math.round(totalKcal)} kcal`;
-      document.getElementById('swap-out-saved').textContent = saved < 0 ? `${saved.toFixed(1)} g` : '0.0 g';
+      if (period === 'daily') {
+        dailyView.classList.remove('hidden');
+        periodView.classList.add('hidden');
+        return;
+      }
 
-      document.querySelectorAll('[data-swap-pb]').forEach(b => b.classList.toggle('is-active', b.getAttribute('data-swap-pb') === state.swap.pb));
-      document.querySelectorAll('[data-swap-carb]').forEach(b => b.classList.toggle('is-active', b.getAttribute('data-swap-carb') === state.swap.carb));
-      document.querySelectorAll('[data-swap-tea]').forEach(b => b.classList.toggle('is-active', b.getAttribute('data-swap-tea') === state.swap.tea));
+      dailyView.classList.add('hidden');
+      periodView.classList.remove('hidden');
+
+      const daysCount = period === 'weekly' ? 7 : 30;
+      const baseDate = new Date(state.selectedDate + 'T12:00:00');
+      const windowDates = [];
+      for (let i = daysCount - 1; i >= 0; i--) {
+        const d = new Date(baseDate);
+        d.setDate(d.getDate() - i);
+        windowDates.push(getLocalDateStr(d));
+      }
+
+      const dayStats = windowDates.map(dt => {
+        const rec = state.history[dt];
+        const t = rec ? computeLogTotals(rec.log) : { kcal: 0, p: 0, fib: 0, s: 0 };
+        return { date: dt, items: rec ? rec.log.length : 0, water: rec ? (rec.water || 0) : 0, ...t, hasData: !!(rec && (rec.log.length > 0 || rec.water > 0)) };
+      });
+
+      const loggedDays = dayStats.filter(d => d.hasData);
+      const n = loggedDays.length;
+      const avgKcal = n ? Math.round(loggedDays.reduce((a, b) => a + b.kcal, 0) / n) : 0;
+      const avgP = n ? (loggedDays.reduce((a, b) => a + b.p, 0) / n).toFixed(1) : '0.0';
+      const avgS = n ? (loggedDays.reduce((a, b) => a + b.s, 0) / n).toFixed(1) : '0.0';
+      const sugarSafe = loggedDays.filter(d => d.s <= state.targets.sugar).length;
+
+      document.getElementById('period-kpi-grid').innerHTML = `
+        <div class="history-kpi"><div class="history-kpi-label">Days Logged (${daysCount}D)</div><div class="history-kpi-val tabular-nums">${n} / ${daysCount}</div></div>
+        <div class="history-kpi"><div class="history-kpi-label">Avg Calories / Day</div><div class="history-kpi-val tabular-nums">${avgKcal} kcal</div></div>
+        <div class="history-kpi"><div class="history-kpi-label">Avg Protein / Day</div><div class="history-kpi-val tabular-nums" style="color:var(--emerald-text);">${avgP} g</div></div>
+        <div class="history-kpi"><div class="history-kpi-label">Avg Added Sugar / Day</div><div class="history-kpi-val tabular-nums">${avgS} g <span style="font-size:11px;color:var(--text-muted);">(${sugarSafe}/${n || 0} on cap)</span></div></div>
+      `;
+
+      const insightsEl = document.getElementById('period-insights');
+      if (n === 0) {
+        insightsEl.innerHTML = 'No saved days in this window yet. Log meals on Today\'s Log and switch dates to build your weekly &amp; monthly trends.';
+      } else {
+        const pDiff = Number(avgP) - state.targets.protein;
+        insightsEl.innerHTML = `<strong>${period === 'weekly' ? '7-Day' : '30-Day'} Summary:</strong> Averaging <strong>${avgKcal} kcal</strong> (${avgKcal <= state.targets.kcal ? 'within' : 'above'} ${state.targets.kcal} kcal target) and <strong>${avgP} g protein</strong> (${pDiff >= 0 ? 'on target' : Math.abs(Math.round(pDiff)) + ' g below target'}). <strong>${sugarSafe} of ${n}</strong> logged days stayed within your ${state.targets.sugar} g added-sugar cap.`;
+      }
+
+      // Inline SVG Trend Chart (Calories vs Target)
+      const chartEl = document.getElementById('svg-history-chart');
+      const maxK = Math.max(state.targets.kcal * 1.2, ...dayStats.map(d => d.kcal), 1000);
+      const w = Math.max(520, dayStats.length * (daysCount === 7 ? 72 : 22));
+      const h = 150, padB = 22, padT = 14, chartH = h - padB - padT;
+      const barW = daysCount === 7 ? 32 : 12;
+      const step = w / dayStats.length;
+      const targetY = padT + chartH - (state.targets.kcal / maxK) * chartH;
+
+      const bars = dayStats.map((d, idx) => {
+        const bh = d.kcal > 0 ? Math.max(4, (d.kcal / maxK) * chartH) : 2;
+        const x = idx * step + (step - barW) / 2;
+        const y = padT + chartH - bh;
+        const col = !d.hasData ? 'var(--track)' : (d.s > state.targets.sugar ? '#e11d48' : '#059669');
+        const label = (daysCount === 7 || idx % 5 === 0 || idx === dayStats.length - 1) ? d.date.slice(5) : '';
+        return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW}" height="${bh.toFixed(1)}" rx="3" fill="${col}"><title>${d.date}: ${Math.round(d.kcal)} kcal, ${d.p.toFixed(1)}g P, ${d.s.toFixed(1)}g sugar</title></rect>` +
+               (label ? `<text x="${(x + barW/2).toFixed(1)}" y="${h - 5}" text-anchor="middle" font-size="10" fill="var(--text-muted)">${label}</text>` : '');
+      }).join('');
+
+      chartEl.innerHTML = `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="max-width:100%;height:auto;"><line x1="0" y1="${targetY.toFixed(1)}" x2="${w}" y2="${targetY.toFixed(1)}" stroke="#2563eb" stroke-dasharray="4 4" stroke-width="1.5" /><text x="4" y="${Math.max(10, targetY - 4).toFixed(1)}" font-size="10" fill="#2563eb">Target ${state.targets.kcal} kcal</text>${bars}</svg>`;
+
+      // Saved History Table (most recent first)
+      const tbody = document.getElementById('history-table-body');
+      tbody.innerHTML = '';
+      if (loggedDays.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:14px;">No saved days in this range yet.</td></tr>';
+      } else {
+        loggedDays.slice().reverse().forEach(d => {
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td style="font-weight:600;">${d.date}</td>
+            <td>${d.items}</td>
+            <td>${Math.round(d.kcal)} kcal</td>
+            <td style="color:var(--emerald-text);font-weight:600;">${d.p.toFixed(1)} g</td>
+            <td>${d.s.toFixed(1)} g</td>
+            <td>${d.water} gls</td>
+            <td><button type="button" data-load-date="${d.date}" class="btn btn-sm">Open</button></td>
+          `;
+          tbody.appendChild(tr);
+        });
+      }
     }
 
     function syncTargetInputs() {
@@ -1123,13 +1237,15 @@
     }
 
     function renderAll() {
+      const dateEl = document.getElementById('log-date');
+      if (dateEl && dateEl.value !== state.selectedDate) dateEl.value = state.selectedDate;
       renderKPIs();
       renderRecommendations();
       renderStatsTable();
       renderMealSlots();
       renderFoodLibrary();
       renderSvgCharts();
-      updateSwapLab();
+      renderHistoryAnalysis();
       syncTargetInputs();
       persist();
     }
@@ -1140,7 +1256,7 @@
         document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('is-active', b === btn));
         document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
         document.getElementById(`panel-${tab}`).classList.remove('hidden');
-        if (tab === 'charts') renderSvgCharts();
+        if (tab === 'charts') { renderSvgCharts(); renderHistoryAnalysis(); }
       });
     });
 
@@ -1165,6 +1281,68 @@
       }
     });
 
+    document.getElementById('meal-slots-container').addEventListener('change', e => {
+      const uid = e.target.getAttribute('data-qty-input');
+      if (!uid) return;
+      const val = Math.max(0.5, Math.min(99, Number(e.target.value) || 1));
+      const item = state.log.find(x => x.uid === uid);
+      if (item) { item.qty = Number(val.toFixed(1)); renderAll(); }
+    });
+
+    document.getElementById('log-date').addEventListener('change', e => {
+      const dt = e.target.value;
+      if (!dt) return;
+      state.selectedDate = dt;
+      const rec = state.history[dt];
+      state.log = rec && Array.isArray(rec.log) ? rec.log : [];
+      state.water = rec ? (Number(rec.water) || 0) : 0;
+      renderAll();
+      showToast(`Loaded log for ${dt}`);
+    });
+
+    document.getElementById('btn-save-day').addEventListener('click', () => {
+      persist();
+      showToast(`Saved diet for ${state.selectedDate}`);
+    });
+
+    document.getElementById('analysis-period-pills').addEventListener('click', e => {
+      const p = e.target.closest('[data-period]')?.getAttribute('data-period');
+      if (!p) return;
+      state.analysisPeriod = p;
+      renderHistoryAnalysis();
+    });
+
+    document.getElementById('history-table-body').addEventListener('click', e => {
+      const dt = e.target.closest('[data-load-date]')?.getAttribute('data-load-date');
+      if (!dt) return;
+      state.selectedDate = dt;
+      const rec = state.history[dt];
+      state.log = rec && Array.isArray(rec.log) ? rec.log : [];
+      state.water = rec ? (Number(rec.water) || 0) : 0;
+      document.querySelector('[data-tab="log"]').click();
+      renderAll();
+      showToast(`Opened ${dt}`);
+    });
+
+    document.getElementById('btn-export-csv').addEventListener('click', () => {
+      const dates = Object.keys(state.history).sort();
+      if (dates.length === 0) { showToast('No saved days to export yet'); return; }
+      const rows = [['Date', 'Items', 'Calories_kcal', 'Protein_g', 'Carbs_g', 'Fat_g', 'Fiber_g', 'Added_Sugar_g', 'Water_glasses']];
+      dates.forEach(dt => {
+        const rec = state.history[dt];
+        const t = computeLogTotals(rec.log);
+        rows.push([dt, rec.log.length, Math.round(t.kcal), t.p.toFixed(1), t.c.toFixed(1), t.f.toFixed(1), t.fib.toFixed(1), t.s.toFixed(1), rec.water || 0]);
+      });
+      const csv = rows.map(r => r.join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'biteflux-history.csv';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast('Exported biteflux-history.csv');
+    });
+
     document.getElementById('food-library-list').addEventListener('click', e => {
       const fid = e.target.closest('[data-add-food]')?.getAttribute('data-add-food');
       if (!fid) return;
@@ -1187,19 +1365,20 @@
 
     document.getElementById('btn-sample-day').addEventListener('click', () => {
       state.log = [
-        { uid: 's1', slot: 'Post-Workout', foodId: 'eggs_2', qty: 1 },
+        { uid: 's1', slot: 'Post-Workout', foodId: 'eggs_1', qty: 2 },
         { uid: 's2', slot: 'Post-Workout', foodId: 'whey_1', qty: 1 },
         { uid: 's3', slot: 'Post-Workout', foodId: 'pintola_1', qty: 1 },
-        { uid: 's4', slot: 'Post-Workout', foodId: 'chapati_2', qty: 1 },
+        { uid: 's4', slot: 'Post-Workout', foodId: 'chapati_1', qty: 2 },
         { uid: 's5', slot: 'Post-Workout', foodId: 'tea_0', qty: 1 },
         { uid: 's6', slot: 'Lunch', foodId: 'dal_1', qty: 1 },
         { uid: 's7', slot: 'Lunch', foodId: 'sabzi_1', qty: 1 },
-        { uid: 's8', slot: 'Lunch', foodId: 'chapati_2', qty: 1 },
-        { uid: 's9', slot: 'Lunch', foodId: 'curd_100', qty: 1 },
-        { uid: 's10', slot: 'Evening Snack', foodId: 'almonds_10', qty: 1 },
-        { uid: 's11', slot: 'Evening Snack', foodId: 'tea_0', qty: 1 },
-        { uid: 's12', slot: 'Dinner', foodId: 'paneer_75', qty: 1 },
-        { uid: 's13', slot: 'Dinner', foodId: 'chilla_2', qty: 1 }
+        { uid: 's8', slot: 'Lunch', foodId: 'chapati_1', qty: 2 },
+        { uid: 's9', slot: 'Lunch', foodId: 'curd_1', qty: 1 },
+        { uid: 's10', slot: 'Evening Snack', foodId: 'almonds_1', qty: 10 },
+        { uid: 's11', slot: 'Evening Snack', foodId: 'apple_1', qty: 1 },
+        { uid: 's12', slot: 'Evening Snack', foodId: 'tea_0', qty: 1 },
+        { uid: 's13', slot: 'Dinner', foodId: 'paneer_100', qty: 1 },
+        { uid: 's14', slot: 'Dinner', foodId: 'chilla_1', qty: 2 }
       ];
       renderAll();
       showToast('Loaded full low-sugar day');
@@ -1210,27 +1389,6 @@
       state.water = 0;
       renderAll();
       showToast('Cleared meal log');
-    });
-
-    document.getElementById('swap-pb-group').addEventListener('click', e => { const v = e.target.closest('[data-swap-pb]')?.getAttribute('data-swap-pb'); if (v) { state.swap.pb = v; updateSwapLab(); } });
-    document.getElementById('swap-carb-group').addEventListener('click', e => { const v = e.target.closest('[data-swap-carb]')?.getAttribute('data-swap-carb'); if (v) { state.swap.carb = v; updateSwapLab(); } });
-    document.getElementById('swap-tea-group').addEventListener('click', e => { const v = e.target.closest('[data-swap-tea]')?.getAttribute('data-swap-tea'); if (v) { state.swap.tea = v; updateSwapLab(); } });
-
-    document.getElementById('btn-apply-swap').addEventListener('click', () => {
-      state.log = state.log.filter(x => x.slot !== 'Post-Workout');
-      const pbId = state.swap.pb === 'natural_1' ? 'natural_pb_1' : 'pintola_1';
-      const pbQty = state.swap.pb === 'pintola_2' ? 2 : 1;
-      const carbMap = { chapati: 'chapati_2', poha: 'poha_1', upma: 'upma_1', dhokla: 'dhokla_3' };
-      const teaId = state.swap.tea === '0' ? 'tea_0' : 'tea_1';
-      state.log.push(
-        { uid: `sw1_${Date.now()}`, slot: 'Post-Workout', foodId: 'eggs_2', qty: 1 },
-        { uid: `sw2_${Date.now()}`, slot: 'Post-Workout', foodId: 'whey_1', qty: 1 },
-        { uid: `sw3_${Date.now()}`, slot: 'Post-Workout', foodId: pbId, qty: pbQty },
-        { uid: `sw4_${Date.now()}`, slot: 'Post-Workout', foodId: carbMap[state.swap.carb], qty: 1 },
-        { uid: `sw5_${Date.now()}`, slot: 'Post-Workout', foodId: teaId, qty: 1 }
-      );
-      renderAll();
-      showToast('Updated Post-Workout meal');
     });
 
     document.getElementById('targets-form').addEventListener('submit', e => {
