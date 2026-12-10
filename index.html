@@ -358,6 +358,7 @@
       <div class="card">
         <div class="section-head" style="margin-bottom: 10px;">
           <h2>Quick-Add Indian Staples</h2>
+          <span id="food-count-badge" class="badge badge-slate tabular-nums">61 items</span>
         </div>
         <input id="food-search" type="text" class="input" placeholder="Search fish, chicken, mutton, eggs, chapati, dal..." />
 
@@ -568,9 +569,21 @@
         <button id="btn-close-modal" type="button" class="del-btn">×</button>
       </div>
       <form id="custom-food-form" style="display: flex; flex-direction: column; gap: 10px;">
-        <div>
-          <label class="field-label" for="cf-name">Food Name &amp; Portion</label>
-          <input id="cf-name" type="text" required class="input" placeholder="e.g., Moong Dal Chilla (2 pcs)" />
+        <div class="form-grid" style="grid-template-columns: 2fr 1fr;">
+          <div>
+            <label class="field-label" for="cf-name">Food Name &amp; Portion</label>
+            <input id="cf-name" type="text" required class="input" placeholder="e.g., Moong Dal Chilla (1 pc)" />
+          </div>
+          <div>
+            <label class="field-label" for="cf-cat">Category</label>
+            <select id="cf-cat" class="input">
+              <option value="Meals">Meals</option>
+              <option value="Post-Workout">Post-Workout</option>
+              <option value="Fruits & Dry Fruits">Fruits &amp; Dry Fruits</option>
+              <option value="Fish, Chicken & Mutton">Fish, Chicken &amp; Mutton</option>
+              <option value="Drinks & Snacks">Drinks &amp; Snacks</option>
+            </select>
+          </div>
         </div>
         <div class="form-grid">
           <div>
@@ -805,7 +818,7 @@
       try { localStorage.setItem('biteflux_state_v2', JSON.stringify(state)); } catch (_) {}
     }
 
-    function allFoods() { return [...BASE_FOODS, ...state.customFoods]; }
+    function allFoods() { return [...state.customFoods.slice().reverse(), ...BASE_FOODS]; }
     function findFood(id) { return allFoods().find(f => f.id === id); }
 
     function showToast(msg) {
@@ -1080,9 +1093,11 @@
         const catOk = state.catFilter === 'All' || f.cat === state.catFilter;
         const qOk = !q || f.name.toLowerCase().includes(q);
         const fd = f.diet || 'veg';
-        const dietOk = diet === 'all' || (diet === 'egg' && fd !== 'nonveg') || (diet === 'veg' && (fd === 'veg' || fd === 'vegan')) || (diet === 'vegan' && fd === 'vegan');
+        const dietOk = f.isCustom || diet === 'all' || (diet === 'egg' && fd !== 'nonveg') || (diet === 'veg' && (fd === 'veg' || fd === 'vegan')) || (diet === 'vegan' && fd === 'vegan');
         return catOk && qOk && dietOk;
       });
+      const countBadge = document.getElementById('food-count-badge');
+      if (countBadge) countBadge.textContent = `${filtered.length} item${filtered.length === 1 ? '' : 's'}`;
       list.innerHTML = '';
       if (filtered.length === 0) {
         list.innerHTML = '<div style="font-size:13px;color:#94a3b8;text-align:center;padding:16px;">No matching foods found.</div>';
@@ -1091,9 +1106,10 @@
       filtered.forEach(f => {
         const row = document.createElement('div');
         row.className = 'food-row';
+        const customTag = f.isCustom ? ' <span class="badge badge-emerald" style="margin-left:4px;">Custom</span>' : '';
         row.innerHTML = `
           <div>
-            <div class="food-name">${f.name}</div>
+            <div class="food-name">${f.name}${customTag}</div>
             <div class="food-sub tabular-nums">${f.kcal} kcal · ${f.p}g P · ${f.s}g added sugar</div>
           </div>
           <button type="button" data-add-food="${f.id}" class="btn btn-emerald btn-sm">+ Add</button>
@@ -1451,8 +1467,9 @@
       const custom = {
         id: `cf_${Date.now()}`,
         name: document.getElementById('cf-name').value.trim(),
-        cat: 'Meals',
+        cat: document.getElementById('cf-cat').value || 'Meals',
         diet: 'veg',
+        isCustom: true,
         kcal: Number(document.getElementById('cf-kcal').value) || 0,
         p: Number(document.getElementById('cf-protein').value) || 0,
         c: Number(document.getElementById('cf-carbs').value) || 0,
@@ -1465,8 +1482,14 @@
       state.log.push({ uid: `u_${Date.now()}`, slot, foodId: custom.id, qty: 1 });
       e.target.reset();
       closeModal();
+      if (state.catFilter !== 'All' && state.catFilter !== custom.cat) {
+        state.catFilter = 'All';
+        document.querySelectorAll('.cat-pill').forEach(b => b.classList.toggle('is-active', b.getAttribute('data-cat') === 'All'));
+      }
       renderAll();
-      showToast(`Added ${custom.name}`);
+      const libEl = document.getElementById('food-library-list');
+      if (libEl) libEl.scrollTop = 0;
+      showToast(`Added ${custom.name} & saved to Quick-Add`);
     });
 
     // Scan Meal Photo Logic
