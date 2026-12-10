@@ -1593,7 +1593,10 @@
           if (!jsonMatch) throw new Error('Could not parse food list');
           parsedItems = JSON.parse(jsonMatch[0]);
         } else {
-          const res = await fetch('/.netlify/functions/scan-meal', {
+          const scanEndpoint = location.hostname.endsWith('netlify.app')
+            ? '/.netlify/functions/scan-meal'
+            : 'https://biteflux.netlify.app/.netlify/functions/scan-meal';
+          const res = await fetch(scanEndpoint, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ mimeType: mime, base64: b64 })
