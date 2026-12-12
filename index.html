@@ -226,6 +226,10 @@
     @media (max-width: 900px) { .main-grid { grid-template-columns: 1fr; } }
 
     /* Meal Slots & Food Library */
+    .slot-box.is-target-slot { border-color: var(--emerald); box-shadow: 0 0 0 1px var(--emerald); }
+    .slot-pick-btn { border: 1px solid var(--border); background: var(--card); color: var(--text-secondary); padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; cursor: pointer; }
+    .slot-pick-btn.is-active { background: var(--emerald); color: #fff; border-color: var(--emerald); }
+    .target-slot-bar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
     .slot-box { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 12px; margin-bottom: 10px; }
     .slot-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 13px; }
     .slot-title { font-weight: 700; color: var(--text-strong); }
@@ -463,6 +467,12 @@
           <div class="section-head" style="margin-bottom: 10px;">
             <h2>Quick-Add Indian Staples</h2>
             <span id="food-count-badge" class="badge badge-slate tabular-nums">61 items</span>
+          </div>
+          <div id="target-slot-pills" class="target-slot-bar" aria-label="Logging into meal">
+            <button type="button" data-pick-slot="Post-Workout" class="slot-pick-btn is-active">Post-Workout</button>
+            <button type="button" data-pick-slot="Lunch" class="slot-pick-btn">Lunch</button>
+            <button type="button" data-pick-slot="Evening Snack" class="slot-pick-btn">Evening Snack</button>
+            <button type="button" data-pick-slot="Dinner" class="slot-pick-btn">Dinner</button>
           </div>
           <input id="food-search" type="text" class="input" placeholder="Search fish, chicken, fruits, dry fruits, dal..." />
 
@@ -1187,9 +1197,11 @@
         const items = state.log.filter(e => e.slot === slot);
         const slotKcal = items.reduce((sum, e) => { const f = findFood(e.foodId); return sum + (f ? f.kcal * e.qty : 0); }, 0);
         const slotProt = items.reduce((sum, e) => { const f = findFood(e.foodId); return sum + (f ? f.p * e.qty : 0); }, 0);
+        const activeSlot = document.getElementById('active-slot').value;
+        const isTarget = slot === activeSlot;
         const box = document.createElement('div');
-        box.className = 'slot-box';
-        box.innerHTML = `<div class="slot-head"><span class="slot-title">${slot}</span><span class="slot-meta tabular-nums">${Math.round(slotKcal)} kcal · ${slotProt.toFixed(1)}g P</span></div><div data-slot-list="${slot}"></div>`;
+        box.className = `slot-box${isTarget ? ' is-target-slot' : ''}`;
+        box.innerHTML = `<div class="slot-head"><div style="display:flex;align-items:center;gap:8px;"><span class="slot-title">${slot}</span><button type="button" data-focus-slot="${slot}" class="slot-pick-btn${isTarget ? ' is-active' : ''}">${isTarget ? 'Logging here' : '+ Log here'}</button></div><span class="slot-meta tabular-nums">${Math.round(slotKcal)} kcal · ${slotProt.toFixed(1)}g P</span></div><div data-slot-list="${slot}"></div>`;
         const listEl = box.querySelector('[data-slot-list]');
         if (items.length === 0) {
           listEl.innerHTML = `<div style="font-size:12px;color:var(--text-faint);font-style:italic;padding:2px 0;">No items yet. Tap + Add or Quick Repeat.</div>`;
@@ -1435,7 +1447,31 @@
     });
 
     // Meal slots quantity & delete
+    function setActiveSlot(slot, scrollToSearch = false) {
+      const sel = document.getElementById('active-slot');
+      if (sel) sel.value = slot;
+      document.querySelectorAll('#target-slot-pills [data-pick-slot]').forEach(b => {
+        b.classList.toggle('is-active', b.getAttribute('data-pick-slot') === slot);
+      });
+      renderMealSlots();
+      if (scrollToSearch) {
+        const search = document.getElementById('food-search');
+        if (search) {
+          search.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          setTimeout(() => search.focus(), 250);
+        }
+      }
+    }
+
+    document.getElementById('active-slot').addEventListener('change', e => setActiveSlot(e.target.value, false));
+    document.getElementById('target-slot-pills').addEventListener('click', e => {
+      const slot = e.target.closest('[data-pick-slot]')?.getAttribute('data-pick-slot');
+      if (slot) setActiveSlot(slot, false);
+    });
+
     document.getElementById('meal-slots-container').addEventListener('click', e => {
+      const focusSlot = e.target.closest('[data-focus-slot]')?.getAttribute('data-focus-slot');
+      if (focusSlot) { setActiveSlot(focusSlot, true); return; }
       const inc = e.target.closest('[data-inc]')?.getAttribute('data-inc');
       const dec = e.target.closest('[data-dec]')?.getAttribute('data-dec');
       const del = e.target.closest('[data-del]')?.getAttribute('data-del');
