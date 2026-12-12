@@ -893,7 +893,9 @@
       history: {},
       catFilter: 'All',
       search: '',
-      analysisPeriod: 'daily'
+      analysisPeriod: 'daily',
+      isSamplePreview: false,
+      sampleBackup: null
     };
 
     try {
@@ -918,12 +920,19 @@
 
     function persist() {
       if (!state.history || typeof state.history !== 'object') state.history = {};
-      if (state.log.length > 0 || state.water > 0) {
-        state.history[state.selectedDate] = { log: state.log, water: state.water, updatedAt: new Date().toISOString() };
-      } else {
-        delete state.history[state.selectedDate];
+      if (!state.isSamplePreview) {
+        if (state.log.length > 0 || state.water > 0) {
+          state.history[state.selectedDate] = { log: state.log, water: state.water, updatedAt: new Date().toISOString() };
+        } else {
+          delete state.history[state.selectedDate];
+        }
       }
-      try { localStorage.setItem('biteflux_state_v2', JSON.stringify(state)); } catch (_) {}
+      const toSave = { ...state, isSamplePreview: false, sampleBackup: null };
+      if (state.isSamplePreview && state.sampleBackup && state.sampleBackup.date === state.selectedDate) {
+        toSave.log = state.sampleBackup.log;
+        toSave.water = state.sampleBackup.water;
+      }
+      try { localStorage.setItem('biteflux_state_v2', JSON.stringify(toSave)); } catch (_) {}
     }
 
     function allFoods() { return [...state.customFoods.slice().reverse(), ...BASE_FOODS]; }
@@ -1349,8 +1358,21 @@
       document.getElementById('profile-bmi-readout').textContent = `Current BMI: ${(pr.weight / (hM * hM)).toFixed(1)}`;
     }
 
+    function syncSampleButton() {
+      const btn = document.getElementById('btn-sample-day');
+      if (!btn) return;
+      if (state.isSamplePreview) {
+        btn.textContent = 'Restore My Day';
+        btn.className = 'btn btn-dark btn-sm';
+      } else {
+        btn.textContent = 'Sample Day';
+        btn.className = 'btn btn-emerald-soft btn-sm';
+      }
+    }
+
     function renderAll() {
       persist();
+      syncSampleButton();
       const dateEl = document.getElementById('log-date');
       if (dateEl && dateEl.value !== state.selectedDate) dateEl.value = state.selectedDate;
       renderDayStrip();
@@ -1382,6 +1404,8 @@
     document.getElementById('day-strip').addEventListener('click', e => {
       const ds = e.target.closest('[data-strip-date]')?.getAttribute('data-strip-date');
       if (!ds) return;
+      state.isSamplePreview = false;
+      state.sampleBackup = null;
       state.selectedDate = ds;
       const rec = state.history[ds];
       state.log = rec && Array.isArray(rec.log) ? rec.log : [];
@@ -1443,6 +1467,8 @@
     document.getElementById('log-date').addEventListener('change', e => {
       const dt = e.target.value;
       if (!dt) return;
+      state.isSamplePreview = false;
+      state.sampleBackup = null;
       state.selectedDate = dt;
       const rec = state.history[dt];
       state.log = rec && Array.isArray(rec.log) ? rec.log : [];
@@ -1515,6 +1541,29 @@
     });
 
     document.getElementById('btn-sample-day').addEventListener('click', () => {
+      if (state.isSamplePreview) {
+        const b = state.sampleBackup;
+        state.isSamplePreview = false;
+        state.sampleBackup = null;
+        if (b && b.date === state.selectedDate) {
+          state.log = b.log;
+          state.water = b.water;
+        } else {
+          const rec = state.history[state.selectedDate];
+          state.log = rec && Array.isArray(rec.log) ? rec.log : [];
+          state.water = rec ? (Number(rec.water) || 0) : 0;
+        }
+        renderAll();
+        showToast('Restored your logged meals');
+        return;
+      }
+
+      state.sampleBackup = {
+        date: state.selectedDate,
+        log: JSON.parse(JSON.stringify(state.log)),
+        water: state.water
+      };
+      state.isSamplePreview = true;
       state.log = [
         { uid: 's1', slot: 'Post-Workout', foodId: 'eggs_1', qty: 2 },
         { uid: 's2', slot: 'Post-Workout', foodId: 'whey_1', qty: 1 },
@@ -1533,10 +1582,12 @@
       ];
       state.water = 6;
       renderAll();
-      showToast('Loaded sample low-sugar day');
+      showToast('Previewing sample day — tap Restore My Day to go back');
     });
 
     document.getElementById('btn-clear-day').addEventListener('click', () => {
+      state.isSamplePreview = false;
+      state.sampleBackup = null;
       state.log = [];
       state.water = 0;
       renderAll();
