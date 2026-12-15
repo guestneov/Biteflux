@@ -211,6 +211,8 @@
     .rec-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
     @media (max-width: 700px) { .rec-grid { grid-template-columns: 1fr; } }
     .rec-card { border-radius: 12px; padding: 11px 12px; border: 1px solid var(--border); font-size: 12px; }
+    .rec-steps { margin: 6px 0 0; padding-left: 16px; font-size: 11px; line-height: 1.45; opacity: 0.95; }
+    .rec-steps li { margin-bottom: 2px; }
     .rec-card-title { font-weight: 700; margin-bottom: 2px; }
     .rec-good { background: #ecfdf5; border-color: #a7f3d0; color: #064e3b; }
     .rec-warn { background: #fffbeb; border-color: #fde68a; color: #78350f; }
@@ -410,6 +412,15 @@
       </div>
     </section>
 
+    <!-- Live Coach Insights (Above 1-Tap Quick Repeat) -->
+    <section class="card" style="padding: 14px 16px;">
+      <div class="section-head" style="margin-bottom: 10px;">
+        <h2>Live Coach Insights &amp; Action Steps</h2>
+        <span id="rec-score-badge" class="badge badge-slate">Ready to Log</span>
+      </div>
+      <div id="recommendations-list" class="rec-grid"></div>
+    </section>
+
     <!-- 1-Tap Recent & Favorites Strip -->
     <section class="card" style="padding: 13px 16px;">
       <div class="section-head" style="margin-bottom: 8px;">
@@ -453,15 +464,6 @@
       </div>
 
       <div>
-        <!-- Live Coach Insights -->
-        <div class="card">
-          <div class="section-head" style="margin-bottom: 10px;">
-            <h2>Live Coach Insights</h2>
-            <span id="rec-score-badge" class="badge badge-slate">Ready to Log</span>
-          </div>
-          <div id="recommendations-list" class="rec-grid" style="grid-template-columns: 1fr;"></div>
-        </div>
-
         <!-- Quick-Add Foods -->
         <div class="card">
           <div class="section-head" style="margin-bottom: 10px;">
@@ -1090,24 +1092,117 @@
       const tg = state.targets;
       const recs = [];
       const hasSugaryTea = state.log.some(e => e.foodId === 'tea_1');
+      const hasPintola = state.log.some(e => e.foodId === 'pintola_1' && e.qty >= 2);
 
       if (state.log.length === 0) {
-        recs.push({ cls: 'rec-info', title: 'Log your first meal', text: 'Tap any 1-Tap Quick Repeat chip, search Indian staples, or click Sample Day.' });
+        recs.push({
+          cls: 'rec-info',
+          title: 'Ready to Log Today\'s Meals',
+          text: 'Start logging to unlock live sugar, protein, fiber, and sodium action steps.',
+          steps: [
+            'Tap any 1-Tap Quick Repeat chip below or search Quick-Add Indian Staples.',
+            'Or tap 📸 Scan Meal in the bottom bar to auto-detect dishes from a photo.'
+          ]
+        });
       } else {
-        if (t.s <= tg.sugar * 0.5) recs.push({ cls: 'rec-good', title: 'Low-Sugar Win', text: `Added sugar is only ${t.s.toFixed(1)} g against your ${tg.sugar} g cap.` });
-        else if (t.s > tg.sugar) recs.push({ cls: 'rec-alert', title: 'Sugar Cap Exceeded', text: `${t.s.toFixed(1)} g added sugar logged (limit ${tg.sugar} g). Swap sweetened tea or spreads.` });
-        else recs.push({ cls: 'rec-warn', title: 'Approaching Sugar Cap', text: `At ${t.s.toFixed(1)} / ${tg.sugar} g added sugar—keep remaining drinks unsweetened.` });
+        if (t.s > tg.sugar) {
+          const steps = [
+            'Switch sweetened tea/coffee to unsweetened ginger/cardamom tea (saves 4.2g sugar per cup).',
+            hasPintola ? 'Drop sweetened peanut butter from 2 tbsp to 1 tbsp or swap to unsweetened PB (saves 2.1–4.2g).' : 'Pair remaining carbs with protein/fiber (eggs, paneer, sprouts, or salad) to blunt glucose spikes.',
+            'Take a brisk 10–15 min walk after your meal and drink 1–2 glasses of water.'
+          ];
+          recs.push({ cls: 'rec-alert', title: 'Sugar Cap Exceeded', text: `${t.s.toFixed(1)} g added sugar logged (limit ${tg.sugar} g).`, steps });
+        } else if (t.s > tg.sugar * 0.5) {
+          recs.push({
+            cls: 'rec-warn',
+            title: 'Approaching Sugar Cap',
+            text: `At ${t.s.toFixed(1)} / ${tg.sugar} g added sugar.`,
+            steps: [
+              'Keep all remaining tea, coffee, and drinks unsweetened today.',
+              'Choose whole fruits (apple, guava, papaya) instead of sweet snacks or spreads.'
+            ]
+          });
+        } else {
+          recs.push({
+            cls: 'rec-good',
+            title: 'Low-Sugar Win',
+            text: `Only ${t.s.toFixed(1)} g added sugar against your ${tg.sugar} g cap.`,
+            steps: ['Keep relying on unsweetened drinks and whole-food snacks to stay under target.']
+          });
+        }
 
-        if (hasSugaryTea) recs.push({ cls: 'rec-warn', title: 'Hidden Tea Sugar', text: 'Sweetened tea adds 4.2 g sugar per tsp. Ginger/cardamom tea saves it cleanly.' });
+        if (hasSugaryTea) {
+          recs.push({
+            cls: 'rec-warn',
+            title: 'Hidden Tea Sugar Detected',
+            text: 'Milk tea with sugar adds 4.2 g added sugar per tsp.',
+            steps: [
+              'Try ginger + cardamom milk tea without sugar, or cut sugar to 1/2 tsp for 3 days then 0.'
+            ]
+          });
+        }
 
-        if (t.p < tg.protein * 0.65) recs.push({ cls: 'rec-warn', title: 'Protein Boost Needed', text: `${(tg.protein - t.p).toFixed(0)} g left to reach ${tg.protein} g. Add eggs, whey, fish, chicken, paneer, or dal.` });
-        else recs.push({ cls: 'rec-good', title: 'Strong Protein Intake', text: `${t.p.toFixed(1)} / ${tg.protein} g protein logged—supports muscle recovery.` });
+        if (t.p < tg.protein * 0.65) {
+          const gap = Math.max(1, Math.round(tg.protein - t.p));
+          recs.push({
+            cls: 'rec-warn',
+            title: 'Protein Boost Needed',
+            text: `${gap} g protein left to reach your ${tg.protein} g target.`,
+            steps: [
+              'Add 2 boiled eggs (+13g P), 1 scoop whey (+24g P), or 100g paneer/tofu (+18g P).',
+              'For non-veg meals, 150g grilled fish or chicken breast adds 26–31g protein.'
+            ]
+          });
+        } else {
+          recs.push({
+            cls: 'rec-good',
+            title: 'Strong Protein Intake',
+            text: `${t.p.toFixed(1)} / ${tg.protein} g protein logged.`,
+            steps: ['Spread any remaining protein evenly into dinner to support overnight recovery.']
+          });
+        }
 
-        if (t.fib < (tg.fiber || 30) * 0.5 && t.kcal > 500) recs.push({ cls: 'rec-info', title: 'Add More Fiber', text: `At ${t.fib.toFixed(1)} g fiber. Add guava, apple, chia seeds, sprouts, or chapati.` });
+        if (t.fib < (tg.fiber || 30) * 0.5 && t.kcal > 400) {
+          recs.push({
+            cls: 'rec-info',
+            title: 'Boost Dietary Fiber',
+            text: `Currently at ${t.fib.toFixed(1)} / ${tg.fiber || 30} g fiber.`,
+            steps: [
+              'Add 1 medium guava (+5.4g), 1 tbsp chia/flax seeds (+4.1g), or 1 katori sprouts (+5.5g).',
+              'Include 1 bowl green salad or 2 whole wheat chapatis (+6g) with your next meal.'
+            ]
+          });
+        }
+
+        if (t.na > (tg.sodium || 2300)) {
+          recs.push({
+            cls: 'rec-alert',
+            title: 'Sodium Above Daily Cap',
+            text: `${Math.round(t.na)} mg sodium logged (limit ${tg.sodium || 2300} mg).`,
+            steps: [
+              'Skip pickles, papad, packaged snacks, and extra table salt for the rest of the day.',
+              'Add potassium-rich foods (banana, coconut water, dal) and 2 extra glasses of water.'
+            ]
+          });
+        }
+
+        if (state.water < 4 && t.kcal > 600) {
+          recs.push({
+            cls: 'rec-info',
+            title: 'Hydration Reminder',
+            text: `Only ${state.water} / ${tg.water || 8} glasses of water logged.`,
+            steps: ['Drink 1 glass before your next meal and tap the 💧 droplets below to track it.']
+          });
+        }
       }
 
       const list = document.getElementById('recommendations-list');
-      list.innerHTML = recs.slice(0, 3).map(r => `<div class="rec-card ${r.cls}"><div class="rec-card-title">${r.title}</div><div>${r.text}</div></div>`).join('');
+      list.innerHTML = recs.slice(0, 4).map(r => {
+        const stepsHtml = r.steps && r.steps.length
+          ? `<ul class="rec-steps">${r.steps.map(s => `<li>${s}</li>`).join('')}</ul>`
+          : '';
+        return `<div class="rec-card ${r.cls}"><div class="rec-card-title">${r.title}</div><div>${r.text}</div>${stepsHtml}</div>`;
+      }).join('');
 
       const badge = document.getElementById('rec-score-badge');
       if (state.log.length === 0) { badge.className = 'badge badge-slate'; badge.textContent = 'Ready to Log'; }
