@@ -757,14 +757,14 @@
         <div class="section-head" style="margin-bottom: 8px;">
           <div>
             <h2>📱 iPhone Health Sync (Shortcuts)</h2>
-            <p style="margin: 2px 0 0; font-size: 12px; color: var(--text-muted);">Sync Steps, Active Burn, and Weight from Apple Health via a 1-tap iPhone Shortcut</p>
+            <p style="margin: 2px 0 0; font-size: 12px; color: var(--text-muted);">Sync Steps, Active Energy, and Resting Energy from Apple Health via a 1-tap iPhone Shortcut</p>
           </div>
           <span id="profile-health-badge" class="badge badge-slate">Not synced today</span>
         </div>
         <div id="profile-health-summary" style="font-size: 12px; color: var(--text-body); margin-bottom: 10px;">No Apple Health metrics synced for today yet.</div>
         <div style="background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px; font-size: 11px; color: var(--text-muted); margin-bottom: 10px; word-break: break-all;">
-          <strong style="color: var(--text);">Shortcut URL Template:</strong><br/>
-          <code id="shortcut-url-template">https://biteflux.netlify.app/?steps=8420&amp;active_kcal=340&amp;weight=74</code>
+          <strong style="color: var(--text);">Shortcut URL Template (GitHub Pages):</strong><br/>
+          <code id="shortcut-url-template">https://guestneov.github.io/Biteflux/?steps=8420&amp;active_kcal=340&amp;resting_kcal=1520</code>
         </div>
         <div style="display: flex; flex-wrap: wrap; gap: 8px;">
           <button id="btn-copy-shortcut-url" type="button" class="btn btn-sm">Copy Base URL</button>
@@ -924,7 +924,7 @@
       profile: { age: 51, sex: 'male', height: 172, weight: 74, activity: 1.55, goal: 'maintain', diet: 'all', diabetes: false, bp: false, heart: false },
       selectedDate: getLocalDateStr(),
       water: 0,
-      health: { steps: 0, activeKcal: 0, weight: null, syncedAt: null },
+      health: { steps: 0, activeKcal: 0, restingKcal: 0, weight: null, syncedAt: null },
       targets: { kcal: 1850, protein: 110, sugar: 25, carbs: 180, fat: 60, fiber: 30, sodium: 2300, satFat: 20, water: 8 },
       customFoods: [],
       log: [],
@@ -951,7 +951,7 @@
           if (dayRec) {
             state.log = Array.isArray(dayRec.log) ? dayRec.log : [];
             state.water = Number(dayRec.water) || 0;
-            state.health = dayRec.health ? { steps: Number(dayRec.health.steps) || 0, activeKcal: Number(dayRec.health.activeKcal) || 0, weight: dayRec.health.weight || null, syncedAt: dayRec.health.syncedAt || null } : { steps: 0, activeKcal: 0, weight: null, syncedAt: null };
+            state.health = dayRec.health ? { steps: Number(dayRec.health.steps) || 0, activeKcal: Number(dayRec.health.activeKcal) || 0, restingKcal: Number(dayRec.health.restingKcal) || 0, weight: dayRec.health.weight || null, syncedAt: dayRec.health.syncedAt || null } : { steps: 0, activeKcal: 0, restingKcal: 0, weight: null, syncedAt: null };
           }
         }
       }
@@ -960,7 +960,7 @@
     function persist() {
       if (!state.history || typeof state.history !== 'object') state.history = {};
       if (!state.isSamplePreview) {
-        const hasHealth = state.health && (state.health.steps > 0 || state.health.activeKcal > 0 || state.health.syncedAt);
+        const hasHealth = state.health && (state.health.steps > 0 || state.health.activeKcal > 0 || state.health.restingKcal > 0 || state.health.syncedAt);
         if (state.log.length > 0 || state.water > 0 || hasHealth) {
           state.history[state.selectedDate] = { log: state.log, water: state.water, health: state.health, updatedAt: new Date().toISOString() };
         } else {
@@ -1091,12 +1091,13 @@
       const bar = document.getElementById('health-sync-bar');
       const badge = document.getElementById('profile-health-badge');
       const summary = document.getElementById('profile-health-summary');
-      const hasData = (h.steps > 0 || h.activeKcal > 0 || h.weight);
+      const hasData = Boolean(h.syncedAt) || (h.steps > 0 || h.activeKcal > 0 || h.restingKcal > 0 || h.weight);
       if (bar) {
         if (hasData) {
           const parts = [];
-          if (h.steps > 0) parts.push(`👟 ${Math.round(h.steps).toLocaleString()} steps`);
-          if (h.activeKcal > 0) parts.push(`🔥 ${Math.round(h.activeKcal)} kcal burned`);
+          parts.push(`👟 ${Math.round(h.steps || 0).toLocaleString()} steps`);
+          parts.push(`🔥 ${Math.round(h.activeKcal || 0)} active`);
+          parts.push(`🛌 ${Math.round(h.restingKcal || 0)} resting`);
           if (h.weight) parts.push(`⚖️ ${Number(h.weight).toFixed(1)} kg`);
           document.getElementById('health-sync-text').textContent = `iPhone Health: ${parts.join(' · ')}`;
           document.getElementById('health-sync-time').textContent = h.syncedAt ? `Synced ${new Date(h.syncedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : '';
@@ -1109,7 +1110,8 @@
         if (hasData) {
           badge.className = 'badge badge-emerald';
           badge.textContent = 'Synced today';
-          summary.textContent = `Steps: ${Math.round(h.steps || 0).toLocaleString()} · Active Burn: ${Math.round(h.activeKcal || 0)} kcal${h.weight ? ` · Weight: ${Number(h.weight).toFixed(1)} kg` : ''}`;
+          const totalBurn = Math.round((h.activeKcal || 0) + (h.restingKcal || 0));
+          summary.textContent = `Steps: ${Math.round(h.steps || 0).toLocaleString()} · Active: ${Math.round(h.activeKcal || 0)} kcal · Resting: ${Math.round(h.restingKcal || 0)} kcal${totalBurn > 0 ? ` (Total Burn: ${totalBurn.toLocaleString()} kcal)` : ''}${h.weight ? ` · Weight: ${Number(h.weight).toFixed(1)} kg` : ''}`;
         } else {
           badge.className = 'badge badge-slate';
           badge.textContent = 'Not synced today';
@@ -1127,8 +1129,9 @@
       const params = new URLSearchParams(qs);
       const rawSteps = params.get('steps');
       const rawActive = params.get('active_kcal') || params.get('active') || params.get('kcal_burned');
+      const rawResting = params.get('resting_kcal') || params.get('resting');
       const rawWeight = params.get('weight');
-      if (rawSteps === null && rawActive === null && rawWeight === null) return;
+      if (rawSteps === null && rawActive === null && rawResting === null && rawWeight === null) return;
 
       const todayStr = getLocalDateStr();
       state.isSamplePreview = false;
@@ -1137,10 +1140,11 @@
       const rec = state.history[todayStr];
       state.log = rec && Array.isArray(rec.log) ? rec.log : [];
       state.water = rec ? (Number(rec.water) || 0) : 0;
-      const nextHealth = rec && rec.health ? { ...rec.health } : { steps: 0, activeKcal: 0, weight: null, syncedAt: null };
+      const nextHealth = rec && rec.health ? { ...rec.health } : { steps: 0, activeKcal: 0, restingKcal: 0, weight: null, syncedAt: null };
 
       if (rawSteps !== null && !isNaN(Number(rawSteps))) nextHealth.steps = Math.max(0, Math.round(Number(rawSteps)));
       if (rawActive !== null && !isNaN(Number(rawActive))) nextHealth.activeKcal = Math.max(0, Math.round(Number(rawActive)));
+      if (rawResting !== null && !isNaN(Number(rawResting))) nextHealth.restingKcal = Math.max(0, Math.round(Number(rawResting)));
       if (rawWeight !== null && !isNaN(Number(rawWeight)) && Number(rawWeight) > 20 && Number(rawWeight) < 300) {
         nextHealth.weight = Number(Number(rawWeight).toFixed(1));
         state.profile.weight = nextHealth.weight;
@@ -1638,7 +1642,7 @@
       const rec = state.history[ds];
       state.log = rec && Array.isArray(rec.log) ? rec.log : [];
       state.water = rec ? (Number(rec.water) || 0) : 0;
-      state.health = rec && rec.health ? { ...rec.health } : { steps: 0, activeKcal: 0, weight: null, syncedAt: null };
+      state.health = rec && rec.health ? { ...rec.health } : { steps: 0, activeKcal: 0, restingKcal: 0, weight: null, syncedAt: null };
       renderAll();
       showToast(`Viewing ${ds}`);
     });
@@ -2065,7 +2069,7 @@
     });
 
     document.getElementById('btn-copy-shortcut-url').addEventListener('click', () => {
-      const base = 'https://biteflux.netlify.app/?steps=0&active_kcal=0&weight=74';
+      const base = 'https://guestneov.github.io/Biteflux/?steps=&active_kcal=&resting_kcal=';
       const fallbackCopy = () => {
         const ta = document.createElement('textarea');
         ta.value = base;
@@ -2085,7 +2089,7 @@
       state.isSamplePreview = false;
       state.sampleBackup = null;
       state.selectedDate = getLocalDateStr();
-      state.health = { steps: 8420, activeKcal: 340, weight: state.profile.weight || 74, syncedAt: new Date().toISOString() };
+      state.health = { steps: 8420, activeKcal: 340, restingKcal: 1520, weight: null, syncedAt: new Date().toISOString() };
       renderAll();
       switchTab('log');
       showToast('Sample iPhone Health metrics synced');
