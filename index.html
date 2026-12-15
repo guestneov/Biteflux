@@ -412,6 +412,10 @@
             <div class="m-track"><div id="bar-fiber" class="m-fill" style="width: 0%; background: #a78bfa;"></div></div>
           </div>
         </div>
+        <div id="health-sync-bar" class="hidden" style="margin-top: 10px; padding: 7px 11px; border-radius: 10px; background: rgba(16,185,129,0.14); border: 1px solid rgba(52,211,153,0.28); font-size: 11px; color: #a7f3d0; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px;">
+          <span id="health-sync-text"></span>
+          <span id="health-sync-time" style="opacity: 0.75; font-size: 10px;"></span>
+        </div>
       </div>
     </section>
 
@@ -748,6 +752,25 @@
           </div>
         </form>
       </div>
+
+      <div class="card" style="margin-top: 16px;">
+        <div class="section-head" style="margin-bottom: 8px;">
+          <div>
+            <h2>📱 iPhone Health Sync (Shortcuts)</h2>
+            <p style="margin: 2px 0 0; font-size: 12px; color: var(--text-muted);">Sync Steps, Active Burn, and Weight from Apple Health via a 1-tap iPhone Shortcut</p>
+          </div>
+          <span id="profile-health-badge" class="badge badge-slate">Not synced today</span>
+        </div>
+        <div id="profile-health-summary" style="font-size: 12px; color: var(--text-body); margin-bottom: 10px;">No Apple Health metrics synced for today yet.</div>
+        <div style="background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px; font-size: 11px; color: var(--text-muted); margin-bottom: 10px; word-break: break-all;">
+          <strong style="color: var(--text);">Shortcut URL Template:</strong><br/>
+          <code id="shortcut-url-template">https://biteflux.netlify.app/?steps=8420&amp;active_kcal=340&amp;weight=74</code>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+          <button id="btn-copy-shortcut-url" type="button" class="btn btn-sm">Copy Base URL</button>
+          <button id="btn-test-health-sync" type="button" class="btn btn-emerald-soft btn-sm">Test Sample Sync</button>
+        </div>
+      </div>
     </section>
   </div>
 
@@ -901,6 +924,7 @@
       profile: { age: 51, sex: 'male', height: 172, weight: 74, activity: 1.55, goal: 'maintain', diet: 'all', diabetes: false, bp: false, heart: false },
       selectedDate: getLocalDateStr(),
       water: 0,
+      health: { steps: 0, activeKcal: 0, weight: null, syncedAt: null },
       targets: { kcal: 1850, protein: 110, sugar: 25, carbs: 180, fat: 60, fiber: 30, sodium: 2300, satFat: 20, water: 8 },
       customFoods: [],
       log: [],
@@ -927,6 +951,7 @@
           if (dayRec) {
             state.log = Array.isArray(dayRec.log) ? dayRec.log : [];
             state.water = Number(dayRec.water) || 0;
+            state.health = dayRec.health ? { steps: Number(dayRec.health.steps) || 0, activeKcal: Number(dayRec.health.activeKcal) || 0, weight: dayRec.health.weight || null, syncedAt: dayRec.health.syncedAt || null } : { steps: 0, activeKcal: 0, weight: null, syncedAt: null };
           }
         }
       }
@@ -935,8 +960,9 @@
     function persist() {
       if (!state.history || typeof state.history !== 'object') state.history = {};
       if (!state.isSamplePreview) {
-        if (state.log.length > 0 || state.water > 0) {
-          state.history[state.selectedDate] = { log: state.log, water: state.water, updatedAt: new Date().toISOString() };
+        const hasHealth = state.health && (state.health.steps > 0 || state.health.activeKcal > 0 || state.health.syncedAt);
+        if (state.log.length > 0 || state.water > 0 || hasHealth) {
+          state.history[state.selectedDate] = { log: state.log, water: state.water, health: state.health, updatedAt: new Date().toISOString() };
         } else {
           delete state.history[state.selectedDate];
         }
@@ -1057,6 +1083,73 @@
 
       document.getElementById('streak-pill').textContent = `🔥 ${computeStreak()}-Day Streak`;
       document.getElementById('score-pill').textContent = `Score ${computeDailyScore(t, tg)}/100`;
+      renderHealthSyncUI();
+    }
+
+    function renderHealthSyncUI() {
+      const h = state.health || {};
+      const bar = document.getElementById('health-sync-bar');
+      const badge = document.getElementById('profile-health-badge');
+      const summary = document.getElementById('profile-health-summary');
+      const hasData = (h.steps > 0 || h.activeKcal > 0 || h.weight);
+      if (bar) {
+        if (hasData) {
+          const parts = [];
+          if (h.steps > 0) parts.push(`👟 ${Math.round(h.steps).toLocaleString()} steps`);
+          if (h.activeKcal > 0) parts.push(`🔥 ${Math.round(h.activeKcal)} kcal burned`);
+          if (h.weight) parts.push(`⚖️ ${Number(h.weight).toFixed(1)} kg`);
+          document.getElementById('health-sync-text').textContent = `iPhone Health: ${parts.join(' · ')}`;
+          document.getElementById('health-sync-time').textContent = h.syncedAt ? `Synced ${new Date(h.syncedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : '';
+          bar.classList.remove('hidden');
+        } else {
+          bar.classList.add('hidden');
+        }
+      }
+      if (badge && summary) {
+        if (hasData) {
+          badge.className = 'badge badge-emerald';
+          badge.textContent = 'Synced today';
+          summary.textContent = `Steps: ${Math.round(h.steps || 0).toLocaleString()} · Active Burn: ${Math.round(h.activeKcal || 0)} kcal${h.weight ? ` · Weight: ${Number(h.weight).toFixed(1)} kg` : ''}`;
+        } else {
+          badge.className = 'badge badge-slate';
+          badge.textContent = 'Not synced today';
+          summary.textContent = 'No Apple Health metrics synced for today yet.';
+        }
+      }
+    }
+
+    function applyHealthUrlParams() {
+      let qs = window.location.search;
+      if (!qs && window.location.hash && window.location.hash.includes('?')) {
+        qs = '?' + window.location.hash.split('?')[1];
+      }
+      if (!qs) return;
+      const params = new URLSearchParams(qs);
+      const rawSteps = params.get('steps');
+      const rawActive = params.get('active_kcal') || params.get('active') || params.get('kcal_burned');
+      const rawWeight = params.get('weight');
+      if (rawSteps === null && rawActive === null && rawWeight === null) return;
+
+      const todayStr = getLocalDateStr();
+      state.isSamplePreview = false;
+      state.sampleBackup = null;
+      state.selectedDate = todayStr;
+      const rec = state.history[todayStr];
+      state.log = rec && Array.isArray(rec.log) ? rec.log : [];
+      state.water = rec ? (Number(rec.water) || 0) : 0;
+      const nextHealth = rec && rec.health ? { ...rec.health } : { steps: 0, activeKcal: 0, weight: null, syncedAt: null };
+
+      if (rawSteps !== null && !isNaN(Number(rawSteps))) nextHealth.steps = Math.max(0, Math.round(Number(rawSteps)));
+      if (rawActive !== null && !isNaN(Number(rawActive))) nextHealth.activeKcal = Math.max(0, Math.round(Number(rawActive)));
+      if (rawWeight !== null && !isNaN(Number(rawWeight)) && Number(rawWeight) > 20 && Number(rawWeight) < 300) {
+        nextHealth.weight = Number(Number(rawWeight).toFixed(1));
+        state.profile.weight = nextHealth.weight;
+      }
+      nextHealth.syncedAt = new Date().toISOString();
+      state.health = nextHealth;
+      persist();
+      try { window.history.replaceState({}, '', window.location.pathname); } catch (_) {}
+      setTimeout(() => showToast(`Synced iPhone Health: ${nextHealth.steps.toLocaleString()} steps`), 300);
     }
 
     function renderQuickRepeat() {
@@ -1194,6 +1287,25 @@
             title: 'Hydration Reminder',
             text: `Only ${state.water} / ${tg.water || 8} glasses of water logged.`,
             steps: ['Drink 1 glass before your next meal and tap the 💧 droplets below to track it.']
+          });
+        }
+      }
+
+      const hSync = state.health || {};
+      if (hSync.steps > 0 || hSync.activeKcal > 0) {
+        if (hSync.steps > 0 && hSync.steps < 5000) {
+          recs.push({
+            cls: 'rec-warn',
+            title: 'Low Step Count Today',
+            text: `${Math.round(hSync.steps).toLocaleString()} steps synced from iPhone Health.`,
+            steps: ['Take a 15–20 min brisk walk after dinner (+2,000 steps) to improve post-meal glucose control.']
+          });
+        } else if (hSync.steps >= 8000 || hSync.activeKcal >= 300) {
+          recs.push({
+            cls: 'rec-good',
+            title: 'Active Day Synced',
+            text: `${Math.round(hSync.steps || 0).toLocaleString()} steps · ${Math.round(hSync.activeKcal || 0)} kcal burned.`,
+            steps: ['Prioritize 25–30g lean protein at your next meal and add 1–2 extra glasses of water for recovery.']
           });
         }
       }
@@ -1526,6 +1638,7 @@
       const rec = state.history[ds];
       state.log = rec && Array.isArray(rec.log) ? rec.log : [];
       state.water = rec ? (Number(rec.water) || 0) : 0;
+      state.health = rec && rec.health ? { ...rec.health } : { steps: 0, activeKcal: 0, weight: null, syncedAt: null };
       renderAll();
       showToast(`Viewing ${ds}`);
     });
@@ -1951,6 +2064,34 @@
       try { localStorage.setItem(THEME_KEY, next); } catch (_) {}
     });
 
+    document.getElementById('btn-copy-shortcut-url').addEventListener('click', () => {
+      const base = 'https://biteflux.netlify.app/?steps=0&active_kcal=0&weight=74';
+      const fallbackCopy = () => {
+        const ta = document.createElement('textarea');
+        ta.value = base;
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); showToast('Copied Shortcut URL'); } catch (_) { showToast('Copy from the box above'); }
+        document.body.removeChild(ta);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(base).then(() => showToast('Copied Shortcut URL')).catch(fallbackCopy);
+      } else {
+        fallbackCopy();
+      }
+    });
+
+    document.getElementById('btn-test-health-sync').addEventListener('click', () => {
+      state.isSamplePreview = false;
+      state.sampleBackup = null;
+      state.selectedDate = getLocalDateStr();
+      state.health = { steps: 8420, activeKcal: 340, weight: state.profile.weight || 74, syncedAt: new Date().toISOString() };
+      renderAll();
+      switchTab('log');
+      showToast('Sample iPhone Health metrics synced');
+    });
+
+    applyHealthUrlParams();
     renderAll();
   </script>
 </body>
