@@ -1142,18 +1142,23 @@
       state.water = rec ? (Number(rec.water) || 0) : 0;
       const nextHealth = rec && rec.health ? { ...rec.health } : { steps: 0, activeKcal: 0, restingKcal: 0, weight: null, syncedAt: null };
 
-      if (rawSteps !== null && !isNaN(Number(rawSteps))) nextHealth.steps = Math.max(0, Math.round(Number(rawSteps)));
-      if (rawActive !== null && !isNaN(Number(rawActive))) nextHealth.activeKcal = Math.max(0, Math.round(Number(rawActive)));
-      if (rawResting !== null && !isNaN(Number(rawResting))) nextHealth.restingKcal = Math.max(0, Math.round(Number(rawResting)));
-      if (rawWeight !== null && !isNaN(Number(rawWeight)) && Number(rawWeight) > 20 && Number(rawWeight) < 300) {
-        nextHealth.weight = Number(Number(rawWeight).toFixed(1));
+      const numVal = v => {
+        if (v === null || v === undefined || v === '') return NaN;
+        return parseFloat(String(v).replace(/,/g, '').trim());
+      };
+      const nSteps = numVal(rawSteps), nActive = numVal(rawActive), nResting = numVal(rawResting), nWeight = numVal(rawWeight);
+      if (!isNaN(nSteps)) nextHealth.steps = Math.max(0, Math.round(nSteps));
+      if (!isNaN(nActive)) nextHealth.activeKcal = Math.max(0, Math.round(nActive));
+      if (!isNaN(nResting)) nextHealth.restingKcal = Math.max(0, Math.round(nResting));
+      if (!isNaN(nWeight) && nWeight > 20 && nWeight < 300) {
+        nextHealth.weight = Number(nWeight.toFixed(1));
         state.profile.weight = nextHealth.weight;
       }
       nextHealth.syncedAt = new Date().toISOString();
       state.health = nextHealth;
       persist();
       try { window.history.replaceState({}, '', window.location.pathname); } catch (_) {}
-      setTimeout(() => showToast(`Synced iPhone Health: ${nextHealth.steps.toLocaleString()} steps`), 300);
+      setTimeout(() => showToast(`Synced: ${nextHealth.steps.toLocaleString()} steps · ${nextHealth.activeKcal} active · ${nextHealth.restingKcal} resting`), 300);
     }
 
     function renderQuickRepeat() {
