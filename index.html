@@ -197,15 +197,19 @@
     :root[data-theme="dark"] .badge-amber { background: rgba(245, 158, 11, 0.2); color: #fcd34d; }
     :root[data-theme="dark"] .badge-rose { background: rgba(244, 63, 94, 0.2); color: #fda4af; }
 
-    /* 1-Tap Recent & Favorites Strip */
-    .repeat-strip { display: flex; flex-wrap: wrap; gap: 8px; }
-    .repeat-chip {
-      display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px;
-      border-radius: 999px; background: var(--surface); border: 1px solid var(--border);
-      font-size: 12px; font-weight: 600; color: var(--text); cursor: pointer; white-space: nowrap; flex-shrink: 0;
+    /* Smart Daily Learned Combos Strip */
+    .combo-strip { display: flex; flex-wrap: wrap; gap: 8px; }
+    .combo-chip {
+      display: inline-flex; flex-direction: column; align-items: flex-start; gap: 2px;
+      padding: 8px 12px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border);
+      color: var(--text); cursor: pointer; text-align: left; flex: 0 1 auto; min-width: 170px; max-width: 280px;
+      transition: background 0.15s, border-color 0.15s;
     }
-    .repeat-chip:hover { background: var(--surface-hover); border-color: var(--emerald); }
-    .repeat-chip span { color: var(--emerald-text); font-weight: 800; }
+    .combo-chip:hover { background: var(--surface-hover); border-color: var(--emerald); }
+    .combo-top { display: flex; align-items: center; justify-content: space-between; width: 100%; gap: 8px; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; color: var(--emerald-text); }
+    .combo-items { font-size: 12px; font-weight: 600; color: var(--text); line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+    .combo-meta { font-size: 10px; color: var(--text-muted); }
+    .combo-count { background: var(--emerald-soft); color: var(--emerald-text); padding: 1px 6px; border-radius: 999px; font-size: 9px; font-weight: 700; }
 
     /* Recommendations */
     .rec-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
@@ -290,17 +294,20 @@
     .bottom-nav {
       position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
       background: var(--card); border: 1px solid var(--border); border-radius: 999px;
-      padding: 6px 10px; display: flex; align-items: center; gap: 6px;
-      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.22); z-index: 40;
-      max-width: calc(100vw - 20px); width: max-content;
+      padding: 8px 12px; display: flex; align-items: center; gap: 8px;
+      box-shadow: 0 14px 36px rgba(15, 23, 42, 0.28); z-index: 40;
+      max-width: calc(100vw - 16px); width: max-content;
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
     }
     .nav-item {
-      padding: 8px 14px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      padding: 10px 18px; border-radius: 999px; font-size: 14px; font-weight: 700;
+      min-height: 44px; display: inline-flex; align-items: center; justify-content: center;
       color: var(--text-muted); border: none; background: transparent; cursor: pointer; white-space: nowrap;
     }
     .nav-item.is-active { background: var(--emerald-soft); color: var(--emerald-text); }
     .nav-scan {
-      padding: 8px 14px; border-radius: 999px; font-size: 12px; font-weight: 700;
+      padding: 10px 20px; border-radius: 999px; font-size: 14px; font-weight: 700;
+      min-height: 44px; display: inline-flex; align-items: center; justify-content: center;
       background: var(--emerald); color: #fff; border: none; cursor: pointer; white-space: nowrap;
     }
     .nav-scan.is-active { box-shadow: 0 0 0 3px var(--emerald-soft); }
@@ -313,11 +320,11 @@
     @media (max-width: 640px) { .scan-grid { grid-template-columns: 1fr; } }
     .preview-box { height: 180px; border-radius: 12px; background: var(--surface); border: 1px dashed var(--border-input); display: flex; align-items: center; justify-content: center; overflow: hidden; text-align: center; padding: 12px; color: var(--text-muted); font-size: 12px; }
     .preview-box img, .preview-box video { width: 100%; height: 100%; object-fit: cover; }
-    .toast { position: fixed; bottom: 76px; right: 20px; z-index: 60; background: var(--summary-bg); color: var(--summary-text); border: 1px solid var(--border); padding: 10px 16px; border-radius: 10px; font-size: 13px; box-shadow: 0 8px 20px rgba(0,0,0,0.25); }
+    .toast { position: fixed; bottom: 88px; right: 20px; z-index: 60; background: var(--summary-bg); color: var(--summary-text); border: 1px solid var(--border); padding: 10px 16px; border-radius: 10px; font-size: 13px; box-shadow: 0 8px 20px rgba(0,0,0,0.25); }
 
     /* Mobile-Tuned Refinements (<= 480px) */
     @media (max-width: 480px) {
-      .container { padding: 12px 12px 86px; }
+      .container { padding: 12px 12px 104px; }
       .day-strip { gap: 5px; }
       .day-chip { padding: 6px 2px; border-radius: 11px; }
       .day-chip .dom { font-size: 13px; }
@@ -325,9 +332,10 @@
       .hero-stats-row { gap: 6px; }
       .hero-mini { padding: 8px 9px; }
       .hero-mini-val { font-size: 14px; }
-      .repeat-strip { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; -webkit-overflow-scrolling: touch; }
-      .bottom-nav { padding: 5px 8px; gap: 4px; }
-      .nav-item, .nav-scan { padding: 7px 11px; font-size: 11px; }
+      .combo-strip { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; -webkit-overflow-scrolling: touch; }
+      .combo-chip { flex: 0 0 auto; min-width: 195px; }
+      .bottom-nav { bottom: 12px; width: calc(100vw - 16px); justify-content: space-between; padding: 7px 8px; gap: 5px; }
+      .nav-item, .nav-scan { flex: 1 1 auto; padding: 10px 8px; font-size: 13px; min-height: 44px; }
     }
   </style>
 </head>
@@ -419,7 +427,7 @@
       </div>
     </section>
 
-    <!-- Live Coach Insights (Above 1-Tap Quick Repeat) -->
+    <!-- Live Coach Insights -->
     <section class="card" style="padding: 14px 16px;">
       <div class="section-head" style="margin-bottom: 10px;">
         <h2>Live Coach Insights &amp; Action Steps</h2>
@@ -428,13 +436,16 @@
       <div id="recommendations-list" class="rec-grid"></div>
     </section>
 
-    <!-- 1-Tap Recent & Favorites Strip -->
+    <!-- Learned Daily Combos (replaces 1-Tap Quick Repeat) -->
     <section class="card" style="padding: 13px 16px;">
-      <div class="section-head" style="margin-bottom: 8px;">
-        <h2>1-Tap Quick Repeat</h2>
-        <span style="font-size: 11px; color: var(--text-muted);">Adds to selected meal slot</span>
+      <div class="section-head" style="margin-bottom: 8px; gap: 8px;">
+        <div>
+          <h2>Daily Usual Combos</h2>
+          <span id="combo-subtitle" style="font-size: 11px; color: var(--text-muted);">Learns your daily meals · tap to add full combo</span>
+        </div>
+        <button id="btn-add-full-day" type="button" class="btn btn-emerald-soft btn-sm hidden">+ Add Full Day</button>
       </div>
-      <div id="repeat-strip" class="repeat-strip"></div>
+      <div id="combo-strip" class="combo-strip"></div>
     </section>
 
     <div class="main-grid">
@@ -1161,18 +1172,95 @@
       setTimeout(() => showToast(`Synced: ${nextHealth.steps.toLocaleString()} steps · ${nextHealth.activeKcal} active · ${nextHealth.restingKcal} resting`), 300);
     }
 
-    function renderQuickRepeat() {
-      const strip = document.getElementById('repeat-strip');
-      const freq = {};
-      Object.values(state.history).forEach(rec => {
-        (rec.log || []).forEach(it => { freq[it.foodId] = (freq[it.foodId] || 0) + 1; });
+    let learnedCombos = [];
+    const STARTER_COMBOS = [
+      { slot: 'Post-Workout', items: [{ foodId: 'eggs_1', qty: 2 }, { foodId: 'whey_1', qty: 1 }], count: 0, isStarter: true },
+      { slot: 'Lunch', items: [{ foodId: 'chapati_1', qty: 2 }, { foodId: 'dal_1', qty: 1 }], count: 0, isStarter: true },
+      { slot: 'Evening Snack', items: [{ foodId: 'tea_0', qty: 1 }, { foodId: 'almonds_1', qty: 6 }], count: 0, isStarter: true }
+    ];
+
+    function shortFoodLabel(name) {
+      return String(name || '').replace(/\s*\([^)]*\)/g, '').trim();
+    }
+
+    function summarizeComboItems(items) {
+      const valid = items.map(it => ({ ...it, food: findFood(it.foodId) })).filter(it => !!it.food);
+      let kcal = 0, p = 0;
+      valid.forEach(it => { kcal += it.food.kcal * it.qty; p += it.food.p * it.qty; });
+      const text = valid.slice(0, 3).map(it => `${it.qty % 1 === 0 ? it.qty : it.qty.toFixed(1)}× ${shortFoodLabel(it.food.name)}`).join(', ')
+        + (valid.length > 3 ? ` +${valid.length - 3}` : '');
+      return { valid, kcal: Math.round(kcal), p: Math.round(p), text };
+    }
+
+    function buildLearnedCombos() {
+      const bySlot = {};
+      const entries = Object.entries(state.history || {});
+      entries.forEach(([dateStr, rec]) => {
+        if (!rec || !Array.isArray(rec.log) || rec.log.length === 0) return;
+        const grouped = {};
+        rec.log.forEach(it => {
+          if (!findFood(it.foodId)) return;
+          if (!grouped[it.slot]) grouped[it.slot] = {};
+          grouped[it.slot][it.foodId] = Number(((grouped[it.slot][it.foodId] || 0) + (Number(it.qty) || 1)).toFixed(1));
+        });
+        Object.entries(grouped).forEach(([slot, map]) => {
+          const items = Object.keys(map).sort().map(foodId => ({ foodId, qty: map[foodId] }));
+          if (items.length === 0) return;
+          const sig = items.map(x => `${x.foodId}:${x.qty}`).join('|');
+          if (!bySlot[slot]) bySlot[slot] = {};
+          if (!bySlot[slot][sig]) bySlot[slot][sig] = { slot, items, count: 0, lastDate: dateStr, isStarter: false };
+          bySlot[slot][sig].count += 1;
+          if (dateStr > bySlot[slot][sig].lastDate) bySlot[slot][sig].lastDate = dateStr;
+        });
       });
-      const ranked = Object.keys(freq).sort((a, b) => freq[b] - freq[a]);
-      const ids = [...new Set([...ranked, ...DEFAULT_REPEAT_IDS])].filter(id => !!findFood(id)).slice(0, 7);
-      strip.innerHTML = ids.map(id => {
-        const f = findFood(id);
-        return `<button type="button" data-quick-repeat="${f.id}" class="repeat-chip"><span>+</span> ${f.name}</button>`;
+
+      const slotsOrder = ['Post-Workout', 'Lunch', 'Evening Snack', 'Dinner'];
+      const picked = [];
+      slotsOrder.forEach(slot => {
+        const combos = Object.values(bySlot[slot] || {});
+        if (combos.length === 0) return;
+        combos.sort((a, b) => (b.count - a.count) || b.lastDate.localeCompare(a.lastDate) || (b.items.length - a.items.length));
+        picked.push(combos[0]);
+      });
+      return picked;
+    }
+
+    function renderQuickRepeat() {
+      const strip = document.getElementById('combo-strip');
+      const fullBtn = document.getElementById('btn-add-full-day');
+      const subtitle = document.getElementById('combo-subtitle');
+      if (!strip) return;
+
+      const learned = buildLearnedCombos();
+      if (learned.length > 0) {
+        learnedCombos = learned;
+        subtitle.textContent = `Learned from ${Object.keys(state.history || {}).filter(d => (state.history[d]?.log || []).length > 0).length} logged day(s) · tap to add full meal`;
+      } else {
+        learnedCombos = STARTER_COMBOS.filter(c => c.items.every(it => !!findFood(it.foodId)));
+        subtitle.textContent = 'Starter combos · log daily meals to auto-learn yours';
+      }
+
+      strip.innerHTML = learnedCombos.map((c, idx) => {
+        const s = summarizeComboItems(c.items);
+        if (s.valid.length === 0) return '';
+        const badgeTxt = c.isStarter ? 'Starter' : (c.count >= 2 ? `${c.count}× usual` : 'Recent');
+        return `<button type="button" data-combo-idx="${idx}" class="combo-chip">
+          <div class="combo-top"><span>+ ${c.slot}</span><span class="combo-count">${badgeTxt}</span></div>
+          <div class="combo-items">${s.text}</div>
+          <div class="combo-meta tabular-nums">${s.kcal} kcal · ${s.p}g P</div>
+        </button>`;
       }).join('');
+
+      if (fullBtn) {
+        if (learnedCombos.length >= 2) {
+          const allItems = learnedCombos.flatMap(c => c.items);
+          const tot = summarizeComboItems(allItems);
+          fullBtn.textContent = `+ Add Full Day (${tot.kcal} kcal)`;
+          fullBtn.classList.remove('hidden');
+        } else {
+          fullBtn.classList.add('hidden');
+        }
+      }
     }
 
     function renderWaterDrops() {
@@ -1204,7 +1292,7 @@
           title: 'Ready to Log Today\'s Meals',
           text: 'Start logging to unlock live sugar, protein, fiber, and sodium action steps.',
           steps: [
-            'Tap any 1-Tap Quick Repeat chip below or search Quick-Add Indian Staples.',
+            'Tap any Daily Usual Combo below or search Quick-Add Indian Staples.',
             'Or tap 📸 Scan Meal in the bottom bar to auto-detect dishes from a photo.'
           ]
         });
@@ -1652,16 +1740,48 @@
       showToast(`Viewing ${ds}`);
     });
 
-    // 1-Tap Quick Repeat click
-    document.getElementById('repeat-strip').addEventListener('click', e => {
-      const fid = e.target.closest('[data-quick-repeat]')?.getAttribute('data-quick-repeat');
-      if (!fid) return;
-      const slot = document.getElementById('active-slot').value;
-      const existing = state.log.find(x => x.slot === slot && x.foodId === fid);
-      if (existing) existing.qty += 1;
-      else state.log.push({ uid: `u_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`, slot, foodId: fid, qty: 1 });
+    // Learned Daily Combo click
+    function applyComboToLog(combo) {
+      let added = 0;
+      combo.items.forEach(it => {
+        if (!findFood(it.foodId)) return;
+        const existing = state.log.find(x => x.slot === combo.slot && x.foodId === it.foodId);
+        if (existing) existing.qty = Number((existing.qty + it.qty).toFixed(1));
+        else state.log.push({ uid: `c_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`, slot: combo.slot, foodId: it.foodId, qty: it.qty });
+        added++;
+      });
+      return added;
+    }
+
+    document.getElementById('combo-strip').addEventListener('click', e => {
+      const idxAttr = e.target.closest('[data-combo-idx]')?.getAttribute('data-combo-idx');
+      if (idxAttr === undefined || idxAttr === null) return;
+      const combo = learnedCombos[Number(idxAttr)];
+      if (!combo) return;
+      const count = applyComboToLog(combo);
       renderAll();
-      showToast(`Added to ${slot}`);
+      showToast(`Added ${count} item(s) to ${combo.slot}`);
+    });
+
+    document.getElementById('btn-add-full-day').addEventListener('click', () => {
+      if (!learnedCombos.length) return;
+      let totalAdded = 0;
+      learnedCombos.forEach(combo => {
+        combo.items.forEach(it => {
+          if (!findFood(it.foodId)) return;
+          const already = state.log.find(x => x.slot === combo.slot && x.foodId === it.foodId);
+          if (!already) {
+            state.log.push({ uid: `fd_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`, slot: combo.slot, foodId: it.foodId, qty: it.qty });
+            totalAdded++;
+          }
+        });
+      });
+      if (totalAdded === 0) {
+        showToast('Usual day menu is already logged');
+      } else {
+        renderAll();
+        showToast(`Added ${totalAdded} item(s) from your usual day`);
+      }
     });
 
     // Water droplets click
